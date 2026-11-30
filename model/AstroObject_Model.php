@@ -534,9 +534,10 @@ class AstroObject_Model extends Model_Abstract
                 . " moon.`last_update_moon`, moon.`id` AS moon_id,";
 
         $select = "SELECT uni.`type`, position.`galaxy`, position.`system`, position.`row`, " . $objectDetails .
-            " ally.`name` AS ally_name, ally.`id` AS ally_id, player.`name` AS player_name, player.`id` AS player_id, player.`status` AS player_status," .
+            " ally.`tag` AS ally_name, ally.`id` AS ally_id, player.`name` AS player_name, player.`id` AS player_id, player.`status` AS player_status," .
             " uni.`last_update`, user.`name` AS last_update_user_name, uni.`name` AS planet_name," .
-            " uni.`last_update_user_id`, player.`datadate` AS player_last_active";
+            " uni.`last_update_user_id`, player.`datadate` AS player_last_active," .
+            " debris.`metal`, debris.`crystal`, debris.`deuterium`, debris.`observed_at` AS debris_observed_at";
         $moonJoin = $isMoonSearch ? '' :
             " LEFT JOIN " . TABLE_USER_BUILDING . " moon"
             . " ON moon.`position_id` = uni.`position_id` AND moon.`type` = 'moon'";
@@ -558,7 +559,8 @@ class AstroObject_Model extends Model_Abstract
             if ($where != "") {
                 $where .= " AND ";
             }
-            $where .= " ally.`name` LIKE '" . $this->db->sql_escape_string($criteria->getAllyName()) . "'";
+            $allyName = $this->db->sql_escape_string($criteria->getAllyName());
+            $where .= " (ally.`name` LIKE '$allyName' OR ally.`tag` LIKE '$allyName')";
         }
         //Binu : changement de la comparaison
         if ($criteria->getPlanetName() !== null) {
@@ -602,7 +604,8 @@ class AstroObject_Model extends Model_Abstract
                 . " WHERE target.`position_id` = uni.`position_id` AND spy.`active` = 1)";
         }
 
-        $query = $select . $request;
+        $query = $select . $request . " LEFT JOIN " . TABLE_GAME_DEBRIS_FIELD . " debris"
+            . " ON debris.`galaxy` = position.`galaxy` AND debris.`system` = position.`system` AND debris.`position` = position.`row`";
         if ($where != "") {
             $query .= " WHERE " . $where;
         }
@@ -662,6 +665,12 @@ class AstroObject_Model extends Model_Abstract
                 "Pha" => $planet_data['Pha'] ?? "",
                 "PoSa" => $planet_data['PoSa'] ?? "",
                 "planet_name" => $planet_data['planet_name'] ?? "",
+                "debris" => isset($planet_data['debris_observed_at']) ? [
+                    'metal' => $planet_data['metal'],
+                    'crystal' => $planet_data['crystal'],
+                    'deuterium' => $planet_data['deuterium'],
+                    'observed_at' => $planet_data['debris_observed_at'],
+                ] : null,
                 "status" => $planet_data['player_status'] ?? "", // de player.status
                 "last_update" => $planet_data['last_update'] ?? "", // de uni.last_update
                 "last_update_moon" => $planet_data['last_update_moon'] ?? ($planet_data['last_update'] ?? ""),

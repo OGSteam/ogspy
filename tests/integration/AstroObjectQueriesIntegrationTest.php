@@ -101,6 +101,44 @@ final class AstroObjectQueriesIntegrationTest extends TestCase
         self::assertSame('Moon', $objects->find($criteria)['planets'][0]['planet_name']);
     }
 
+    public function testPlayerSearchShowsReportsAndDebrisFromTheMatchingCoordinates(): void
+    {
+        global $server_config, $user_data, $pub_string_search, $pub_type_search, $pub_strict;
+        require_once dirname(__DIR__, 2) . '/includes/functions.php';
+        require_once dirname(__DIR__, 2) . '/includes/galaxy.php';
+
+        $server_config = ['num_of_galaxies' => 3, 'num_of_systems' => 499, 'allied' => 'TAG', 'ally_protection' => ''];
+        $user_data = ['id' => 90];
+        $pub_type_search = 'player';
+        $pub_string_search = 'Owner';
+        $pub_strict = 'on';
+
+        $this->db->sql_query('INSERT INTO ogspy_game_debris_field VALUES (2, 8, 4, 100, 50, NULL, 250, 90), (3, 8, 4, 900, 10, 0, 400, 90)');
+        $this->db->sql_query('INSERT INTO ogspy_game_spy (astro_object_id, sender_id, active) VALUES (207, 90, 1)');
+        $this->db->sql_query('INSERT INTO ogspy_game_rc (id_rc, astro_object_id, dateRC) VALUES (11, 101, 10), (12, 207, 20), (13, 409, 30)');
+
+        [$results] = galaxy_search();
+        self::assertCount(1, $results);
+        $planet = $results[0];
+        self::assertSame('Planet', $planet['planet_name']);
+        self::assertSame('TAG', $planet['ally_name']);
+        self::assertTrue($planet['allied']);
+        self::assertSame(1, $planet['report_spy']);
+        self::assertSame(2, $planet['report_rc']);
+        self::assertEquals(['metal' => 100, 'crystal' => 50, 'deuterium' => null, 'observed_at' => 250], $planet['debris']);
+        $pub_string_search = 'Other';
+        [$results] = galaxy_search();
+        self::assertCount(2, $results);
+        self::assertNull($results[0]['debris']);
+        self::assertSame(900, (int)$results[1]['debris']['metal']);
+
+        $pub_type_search = 'ally';
+        foreach (['TAG', 'Alliance'] as $pub_string_search) {
+            [$results] = galaxy_search();
+            self::assertSame(['Owner'], array_column($results, 'player_name'));
+        }
+    }
+
     public function testEmpireUsesInternalIdsAndRemovesOnlyOwnedObjects(): void
     {
         $buildings = new Player_Building_Model();

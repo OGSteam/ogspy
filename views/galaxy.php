@@ -159,7 +159,7 @@ require_once 'views/page_header.php';
                         <?= ($lang['GALAXY_SYSTEMS']) ?><?= $missil ?>
                     </th>
                 </tr>
-                <?= displayGalaxyTablethead(true) ?>
+                <?= displayGalaxyTablethead() ?>
 
             </thead>
             <tbody>
@@ -167,7 +167,7 @@ require_once 'views/page_header.php';
                     <?= displayGalaxyTabletbodytr($v, true, $debris[$v['row']] ?? null) ?>
                 <?php endforeach; ?>
                 <?php if (isset($debris[16])) : ?>
-                    <tr><td class="tdcontent">16</td><td colspan="10"></td><?= displayGalaxyDebrisCell($debris[16]) ?></tr>
+                    <tr><td class="tdcontent">16</td><td colspan="4"></td><?= displayGalaxyDebrisCell($debris[16], $galaxy, $system, 16) ?><td colspan="6"></td></tr>
                 <?php endif; ?>
 
             </tbody>

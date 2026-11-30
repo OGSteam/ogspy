@@ -14,6 +14,7 @@ foreach ([
     'TABLE_USER' => 'ogspy_user',
     'TABLE_GAME_PLAYER' => 'ogspy_game_player',
     'TABLE_GAME_ALLY' => 'ogspy_game_ally',
+    'TABLE_GAME_DEBRIS_FIELD' => 'ogspy_game_debris_field',
     'TABLE_PARSEDSPY' => 'ogspy_game_spy',
 ] as $constant => $value) {
     if (!defined($constant)) {
