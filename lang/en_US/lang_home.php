@@ -360,4 +360,4 @@ $lang['HOME_STATS_LIFEFORM_HISTORY'] = "Population and food history";
 $lang['HOME_STATS_LIFEFORM_HISTORY_PLANET'] = "Planet";
 $lang['HOME_STATS_LIFEFORM_HISTORY_PERIOD'] = "Period";
 $lang['HOME_STATS_LIFEFORM_HISTORY_DAYS'] = "%d days";
-$lang['HOME_STATS_LIFEFORM_HISTORY_NO_DATA'] = "Not enough history to display a trend";
+$lang['HOME_STATS_LIFEFORM_HISTORY_NO_DATA'] = "No observations for this period";

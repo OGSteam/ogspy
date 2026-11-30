@@ -262,7 +262,6 @@ if (!empty($player_data["name"])) {
 }
 
 $nb_planete = getPlanetCountForPlayer($player_data["id"]);
-$player_planets = array_slice($player_building, 0, $nb_planete, true);
 
 $buildings_total = round(all_building_cumulate(array_slice($player_building, 0, $nb_planete)) / 1000);
 $defenses_total = round(all_defense_cumulate(array_slice($player_defense, 0, $nb_planete)) / 1000);

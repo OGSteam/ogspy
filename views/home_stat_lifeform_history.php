@@ -9,13 +9,17 @@ $lifeform_history_labels = [
     'planet' => $lang['HOME_STATS_LIFEFORM_HISTORY_PLANET'] ?? 'Planet',
     'period' => $lang['HOME_STATS_LIFEFORM_HISTORY_PERIOD'] ?? 'Period',
     'days' => $lang['HOME_STATS_LIFEFORM_HISTORY_DAYS'] ?? '%d days',
-    'no_data' => $lang['HOME_STATS_LIFEFORM_HISTORY_NO_DATA'] ?? 'Not enough history to display a trend',
+    'no_data' => $lang['HOME_STATS_LIFEFORM_HISTORY_NO_DATA'] ?? 'No observations for this period',
     'population' => $lang['HOME_EMPIRE_LIFEFORM_POPULATION'] ?? 'Population',
     'food' => $lang['HOME_EMPIRE_LIFEFORM_FOOD'] ?? 'Food',
 ];
 
 $lifeform_history_planets = [];
-foreach ($player_planets as $planet_id => $planet) {
+foreach ($player_building as $planet_id => $planet) {
+    if ($planet['type'] !== 'planet') {
+        continue;
+    }
+
     $planet_label = trim((string)($planet['name'] ?? ''));
     if ($planet_label === '') {
         $planet_label = sprintf(
@@ -78,7 +82,7 @@ foreach ($player_planets as $planet_id => $planet) {
                 <output id="lifeform-history-no-data" class="og-alert" hidden>
                     <?php echo htmlspecialchars($lifeform_history_labels['no_data'], ENT_QUOTES, 'UTF-8'); ?>
                 </output>
-                <div style="min-height: 280px;">
+                <div id="lifeform-history-plot" style="position: relative; height: 280px;" hidden>
                     <canvas id="lifeform-history-chart"></canvas>
                 </div>
             </div>
@@ -94,6 +98,7 @@ foreach ($player_planets as $planet_id => $planet) {
 
                 const dataElement = document.getElementById('lifeform-history-data');
                 const planetSelect = document.getElementById('lifeform-history-planet');
+                const plot = document.getElementById('lifeform-history-plot');
                 const canvas = document.getElementById('lifeform-history-chart');
                 const noData = document.getElementById('lifeform-history-no-data');
                 const periodButtons = document.querySelectorAll('.lifeform-history-period');
@@ -112,40 +117,42 @@ foreach ($player_planets as $planet_id => $planet) {
                     }
                 }
 
-                function renderHistory() {
-                    const planet = planets[Number(planetSelect.value)] || {points: []};
+                function getPeriodPoints(planet) {
                     const today = new Date();
                     const startOfToday = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
                     const cutoff = startOfToday - ((selectedDays - 1) * 86400000);
-                    const points = planet.points.filter(function (point) {
-                        return Date.parse(point.date + 'T00:00:00Z') >= cutoff;
+                    return planet.points.filter(function (point) {
+                        const date = Date.parse(point.date + 'T00:00:00Z');
+                        return date >= cutoff && date <= startOfToday && (point.population !== null || point.food !== null);
                     });
+                }
+
+                function renderHistory() {
+                    const planet = planets[Number(planetSelect.value)] || {points: []};
+                    const points = getPeriodPoints(planet);
 
                     if (chart !== null) {
                         chart.destroy();
                         chart = null;
                     }
 
-                    const datedPoints = points.filter(function (point) {
-                        return point.population !== null || point.food !== null;
-                    });
-                    const population = datedPoints
+                    const hasData = points.length > 0;
+                    noData.hidden = hasData;
+                    plot.hidden = !hasData;
+                    if (!hasData) {
+                        return;
+                    }
+
+                    const population = points
                         .filter(function (point) { return point.population !== null; })
                         .map(function (point) {
                             return {x: Date.parse(point.date + 'T00:00:00Z'), y: point.population};
                         });
-                    const food = datedPoints
+                    const food = points
                         .filter(function (point) { return point.food !== null; })
                         .map(function (point) {
                             return {x: Date.parse(point.date + 'T00:00:00Z'), y: point.food};
                         });
-                    const hasTrend = population.length >= 2 || food.length >= 2;
-                    noData.hidden = hasTrend;
-                    canvas.hidden = !hasTrend;
-                    if (!hasTrend) {
-                        return;
-                    }
-
                     chart = new Chart(canvas, {
                         type: 'line',
                         data: {
@@ -154,6 +161,7 @@ foreach ($player_planets as $planet_id => $planet) {
                                     label: <?php echo json_encode($lifeform_history_labels['population']); ?>,
                                     data: population,
                                     borderColor: '#4da6ff',
+                                    pointBackgroundColor: '#4da6ff',
                                     backgroundColor: 'transparent',
                                     yAxisID: 'population',
                                     tension: 0.1
@@ -162,6 +170,7 @@ foreach ($player_planets as $planet_id => $planet) {
                                     label: <?php echo json_encode($lifeform_history_labels['food']); ?>,
                                     data: food,
                                     borderColor: '#f0a000',
+                                    pointBackgroundColor: '#f0a000',
                                     backgroundColor: 'transparent',
                                     yAxisID: 'food',
                                     tension: 0.1
@@ -223,7 +232,7 @@ foreach ($player_planets as $planet_id => $planet) {
                 });
 
                 const firstPlanetWithHistory = planets.findIndex(function (planet) {
-                    return planet.points.length >= 2;
+                    return getPeriodPoints(planet).length > 0;
                 });
                 if (firstPlanetWithHistory >= 0) {
                     planetSelect.value = String(firstPlanetWithHistory);
