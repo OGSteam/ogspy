@@ -359,4 +359,4 @@ $lang['HOME_STATS_LIFEFORM_HISTORY'] = "Historique de la population et de la nou
 $lang['HOME_STATS_LIFEFORM_HISTORY_PLANET'] = "Planète";
 $lang['HOME_STATS_LIFEFORM_HISTORY_PERIOD'] = "Période";
 $lang['HOME_STATS_LIFEFORM_HISTORY_DAYS'] = "%d jours";
-$lang['HOME_STATS_LIFEFORM_HISTORY_NO_DATA'] = "Historique insuffisant pour afficher une évolution";
+$lang['HOME_STATS_LIFEFORM_HISTORY_NO_DATA'] = "Aucune observation pour cette période";

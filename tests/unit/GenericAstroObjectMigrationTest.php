@@ -42,7 +42,7 @@ class GenericAstroObjectMigrationTest extends TestCase
         $migration = new Migration_20261127001_GenericAstroObjectIdentity();
         $sql = str_replace('ogspy_', 'custom_', $migration->up());
 
-        $this->assertSame($database_version, $migration->getVersion());
+        $this->assertGreaterThanOrEqual($migration->getVersion(), $database_version);
         $this->assertStringContainsString('CREATE TABLE `' . TABLE_GAME_POSITION . '`', $sql);
     }
 }

@@ -1544,6 +1544,12 @@ table.og-table thead tr td {
     ;
 }
 
+.og-galaxy-debris-icon {
+    display: inline-flex;
+    vertical-align: middle;
+    cursor: help;
+}
+
 table.og-table-galaxy tbody .tr-isallied {
     /* si allie clignotement*/
     animation: blink 0.9s cubic-bezier(1, 0, 0, 1) infinite alternate;

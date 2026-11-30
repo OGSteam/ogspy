@@ -12,11 +12,12 @@ class HomeStatLifeformHistoryViewTest extends TestCase
     {
         $html = $this->render(
             [
-                101 => ['name' => 'Planet A', 'galaxy' => 1, 'system' => 2, 'row' => 3],
-                102 => ['name' => 'Planet B', 'galaxy' => 1, 'system' => 2, 'row' => 4],
+                101 => ['type' => 'planet', 'name' => 'Planet A', 'galaxy' => 1, 'system' => 2, 'row' => 3],
+                102 => ['type' => 'moon', 'name' => 'Moon A'],
+                103 => ['type' => 'planet', 'name' => 'Planet B', 'galaxy' => 1, 'system' => 2, 'row' => 4],
             ],
             [
-                101 => [
+                103 => [
                     [
                         'observation_day' => '2026-11-24',
                         'population' => '12345678901234567890',
@@ -36,6 +37,7 @@ class HomeStatLifeformHistoryViewTest extends TestCase
         $this->assertStringContainsString('Historique population et nourriture', $html);
         $this->assertStringContainsString('Planet A', $html);
         $this->assertStringContainsString('Planet B', $html);
+        $this->assertStringNotContainsString('Moon A', $html);
         $this->assertStringContainsString('7 jours', $html);
         $this->assertStringContainsString('30 jours', $html);
         $this->assertStringContainsString('90 jours', $html);
@@ -46,15 +48,15 @@ class HomeStatLifeformHistoryViewTest extends TestCase
         $this->assertStringNotContainsString('value="101"', $html);
     }
 
-    public function testDisplaysCoordinatesAndInsufficientHistoryMessage(): void
+    public function testDisplaysCoordinatesAndNoObservationsMessage(): void
     {
         $html = $this->render(
-            [33717002 => ['name' => '', 'galaxy' => 3, 'system' => 17, 'row' => 2]],
+            [33717002 => ['type' => 'planet', 'name' => '', 'galaxy' => 3, 'system' => 17, 'row' => 2]],
             []
         );
 
         $this->assertStringContainsString('[3:17:2]', $html);
-        $this->assertStringContainsString('Historique insuffisant', $html);
+        $this->assertStringContainsString('Aucune observation', $html);
         $this->assertStringContainsString('"points":[]', $html);
         $this->assertStringNotContainsString('33717002', $html);
     }
@@ -66,11 +68,11 @@ class HomeStatLifeformHistoryViewTest extends TestCase
             'HOME_STATS_LIFEFORM_HISTORY_PLANET' => 'Planète',
             'HOME_STATS_LIFEFORM_HISTORY_PERIOD' => 'Période',
             'HOME_STATS_LIFEFORM_HISTORY_DAYS' => '%d jours',
-            'HOME_STATS_LIFEFORM_HISTORY_NO_DATA' => 'Historique insuffisant',
+            'HOME_STATS_LIFEFORM_HISTORY_NO_DATA' => 'Aucune observation',
             'HOME_EMPIRE_LIFEFORM_POPULATION' => 'Population',
             'HOME_EMPIRE_LIFEFORM_FOOD' => 'Nourriture',
         ];
-        $player_planets = $planets;
+        $player_building = $planets;
         $player_lifeform_history = $history;
 
         ob_start();

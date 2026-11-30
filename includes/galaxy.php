@@ -117,6 +117,7 @@ function galaxy_check_auth($action)
  *
  * @return array Returns an array containing:
  *               - "population": Filtered population data for the specified system.
+ *               - "debris": Latest debris observations indexed by position.
  *               - "galaxy": The resolved galaxy number.
  *               - "system": The resolved system number.
  * @global array $server_config Server configuration containing galaxy and system limits.
@@ -157,7 +158,8 @@ function galaxy_show()
     $Universe_Model = new AstroObject_Model();
     $population = $Universe_Model->get_system($pub_galaxy, $pub_system, $pub_system);
     $population = filter_system($population[$pub_system]);
-    return array("population" => $population, "galaxy" => $pub_galaxy, "system" => $pub_system);
+    return array("population" => $population, "galaxy" => $pub_galaxy, "system" => $pub_system,
+        "debris" => $Universe_Model->getDebrisFields($pub_galaxy, $pub_system));
 }
 
 /**
@@ -382,6 +384,8 @@ function galaxy_search()
 
     // $result['planets'] est maintenant un tableau 1D d'objets planète
     if (is_array($result['planets'])) {
+        $data_spy = new Spy_Model();
+        $combatReports = new Combat_Report_Model();
         foreach ($result['planets'] as $planet_details) {
             // Vérifier que $planet_details est un tableau et contient les clés nécessaires
             if (!is_array($planet_details) ||
@@ -401,14 +405,16 @@ function galaxy_search()
             $isFriend = in_array($planet_details["ally_name"], $allied);
             $isHidden = in_array($planet_details["ally_name"], $protected);
 
-            $data_spy = new Spy_Model();
-            $nb_spy_reports = $data_spy->get_nb_spy_by_planet(
+            $current_planet_output["report_spy"] = $data_spy->get_nb_spy_by_planet(
                 $planet_details["galaxy"],
                 $planet_details["system"],
                 $planet_details["row"]
             );
-
-            $current_planet_output["report_spy"] = $nb_spy_reports;
+            $current_planet_output["report_rc"] = $combatReports->get_nb_combat_report_by_planet(
+                $planet_details["galaxy"],
+                $planet_details["system"],
+                $planet_details["row"]
+            );
             $current_planet_output["allied"] = $isFriend;
             $current_planet_output["hided"] = $isHidden;
             // Le champ "planet" n'est plus nécessaire ici car "planet_name" est déjà dans $planet_details
@@ -1833,6 +1839,8 @@ function displayGalaxyLegend()
     $legend .= "<tr><td>" . $lang['GALAXY_HOLIDAYS'] . "</td><td class=\"tdcontent\"><span class=\"ogame-status-v\">" . $lang['GALAXY_HOLIDAYS_SYMBOL'] . "<span></th></tr>";
     $legend .= "<tr><td>" . $lang['GALAXY_WEAK_PROTECTION'] . "</td><td class=\"tdcontent\"><span class=\"ogame-status-d\">" . $lang['GALAXY_WEAK_PROTECTION_SYMBOL'] . "</span></th></tr>";
     $legend .= "<tr><td>" . $lang['GALAXY_MOON'] . "</td><td class=\"tdcontent\"><span class=\"ogame-icon ogame-icon-moon \"><span></th></tr>";
+    $legend .= '<tr><td>' . ($lang['GALAXY_DEBRIS'] ?? 'Debris field')
+        . '</td><td class="tdcontent"><span class="og-galaxy-debris-icon">' . displayGalaxyDebrisIcon() . '</span></td></tr>';
     $legend .= "<tr><td>" . $lang['GALAXY_MOON_PHALANX'] . "</td><td class=\"tdcontent\"><span class=\"ogame-icon ogame-icon-phalanx \">4</span><span class=\"ogame-icon ogame-icon-gate \">P</span></th></tr>";
     $legend .= "<tr><td>" . $lang['GALAXY_SPYREPORT'] . "</td><td class=\"tdcontent\"><a>" . $lang['GALAXY_SPYREPORT_SYMBOL'] . "</a></th></tr>";
     $legend .= "<tr><td>" . $lang['GALAXY_COMBATREPORT'] . "</td><td class=\"tdcontent\"><a>" . $lang['GALAXY_COMBATREPORT_SYMBOL'] . "</a></th></tr>";
@@ -2008,6 +2016,7 @@ function displayGalaxyTablethead()
 
     // Autres colonnes
     $html .= '<th>L</th>';
+    $html .= '<th>' . ($lang['GALAXY_DEBRIS'] ?? 'Debris field') . '</th>';
     $html .= '<th>P</th>';
     $html .= '<th>Ph</th>';
     $html .= '<th>&nbsp;</th>';
@@ -2036,16 +2045,18 @@ function displayGalaxyTablethead()
  *                        - 'system' : Number of the système.
  *                        - 'hided' : Booléen indiquant si la ligne est masquée.
  * @param bool $isGalaxy Indicates whether data concerns a galaxy (true) or another context (false).
+ * @param array|null $debris Latest observation, or null if unobserved.
  *
  * @return string Returns an HTML string representing a table row.
  */
-function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
+function displayGalaxyTabletbodytr($populate, $isGalaxy = true, ?array $debris = null)
 {
     global $lang;
     $ToolTip_Helper = new ToolTip_Helper();
 
     $v = $populate;
     $v["planet_name"] = $v["planet_name"] ?? "";
+    $planetName = $v['planet_name'];
     $tooltiptab = []; // Initialize tooltiptab
 
     $ally = $v["ally_name"] ?? "";
@@ -2080,7 +2091,7 @@ function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
 
     $classishided = $v["hided"] ? "tr-ishided" : "";
     $classisallied = $v["allied"] ? "tr-isallied" : "";
-    $empytag = $v["planet_name"] == "" ? "empty" : "";
+    $empytag = $v["planet_name"] === "" && $debris === null ? "empty" : "";
 
     $states = !empty($v["status"]) ? str_split($v["status"]) : [];
 
@@ -2091,7 +2102,8 @@ function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
         ($isGalaxy ? $v["row"] : '<a href="index.php?action=galaxy&amp;galaxy=' . $v["galaxy"] . '&amp;system=' . $v["system"] . '">' . $v["galaxy"] . ':' . $v["system"] . ':' . $v["row"] . '</a>') .
         '</td>' .
         '<td class="tdcontent">' .
-        (!empty($v["planet_name"]) ? '&nbsp;' : '<a href="index.php?action=search&amp;type_search=planet&amp;string_search=' . $v["planet_name"] . '&amp;strict=on">' . $v["planet_name"] . '</a>') .
+        ($planetName === '' ? '&nbsp;' : '<a href="index.php?action=search&amp;type_search=planet&amp;string_search='
+            . rawurlencode($planetName) . '&amp;strict=on">' . htmlspecialchars($planetName, ENT_QUOTES, 'UTF-8') . '</a>') .
         '</td>' .
         '<td class="tdcontent">' .
         (!empty($v["ally_name"]) ? '<a ' . $ToolTip_Helper->GetHTMLClassContent(["tooltipstered"], "ttp_alliance_" . $v["ally_name"]) . ' href="index.php?action=search&amp;type_search=ally&amp;string_search=' . $ally . '&strict=on">' . $ally . '</a>' : '&nbsp;') .
@@ -2100,6 +2112,7 @@ function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
         (!empty($v["player_name"]) ? '<a ' . $ToolTip_Helper->GetHTMLClassContent(["tooltipstered"], "ttp_player_" . $v["player_name"]) . ' href="index.php?action=search&amp;type_search=player&amp;string_search=' . $player . '&strict=on">' . $player . '</a>' : '&nbsp;') .
         '</td>' .
         '<td class="tdcontent"><span class="' . (($v["has_moon"] ?? ($v["type"] === 'moon')) ? 'ogame-icon ogame-icon-moon ' : '') . '">&nbsp;</span></td>' .
+        displayGalaxyDebrisCell($debris, $galaxy, $system, $row) .
         '<td class="tdcontent">' .
         ($v["PoSa"] > 0 ? '<span class="ogame-icon ogame-icon-gate ">P</span>' : '&nbsp;') .
         '</td>' .
@@ -2118,8 +2131,40 @@ function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
         '<td class="tdcontent og-galaxy-tdtimestamp">' .
         '<span class="og-galaxy-timestamp">' . (intval($v["last_update"]) != 0 ? date("d F o G:i", $v["last_update"]) : '&nbsp;') . '</span>' .
         '<span class="og-galaxy-poster">- ' . $v["last_update_user_name"] . '</span>' .
-        '</td>' .
-        '</tr>';
+        '</td></tr>';
 
     return $content;
+}
+
+function displayGalaxyDebrisCell(?array $debris, int $galaxy, int $system, int $position): string
+{
+    global $lang;
+    if ($debris === null || ($debris['metal'] == 0 && $debris['crystal'] == 0 && ($debris['deuterium'] ?? 0) == 0)) {
+        return '<td class="tdcontent"></td>';
+    }
+
+    $resources = ['metal' => 'GAME_RES_METAL', 'crystal' => 'GAME_RES_CRYSTAL', 'deuterium' => 'GAME_RES_DEUT'];
+    $amounts = [];
+    foreach ($resources as $resource => $label) {
+        if ($debris[$resource] !== null) {
+            $amounts[] = $lang[$label] . ': ' . preg_replace('/\B(?=(?:\d{3})+$)/', ' ', (string)$debris[$resource]);
+        }
+    }
+    $observedAt = (int)$debris['observed_at'];
+    $label = $lang['GALAXY_DEBRIS'] ?? 'Debris field';
+    $tooltip = new ToolTip_Helper();
+    $key = "ttp_debris_{$galaxy}_{$system}_{$position}";
+    $tooltip->addTooltip($key, '<strong>' . $label . '</strong><br>' . implode('<br>', $amounts)
+        . '<br><time datetime="' . date(DATE_ATOM, $observedAt) . '">' . date('Y-m-d H:i', $observedAt) . '</time>');
+
+    return '<td class="tdcontent"><span ' . $tooltip->GetHTMLClassContent(['og-galaxy-debris-icon'], $key)
+        . ' role="img" aria-label="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '" aria-describedby="' . $key . '">'
+        . displayGalaxyDebrisIcon() . '</span></td>';
+}
+
+function displayGalaxyDebrisIcon(): string
+{
+    return '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">'
+        . '<path d="M2 4l5-2 1 6z M10 2l7 3-5 4z M2 8l6 3-4 4z M10 10l7-2 1 6-5-1z M7 13l4 1-2 5-4-2z"/>'
+        . '</svg>';
 }
