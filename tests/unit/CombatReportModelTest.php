@@ -45,12 +45,15 @@ namespace {
             if (!defined('TABLE_USER_BUILDING')) {
                 define('TABLE_USER_BUILDING', 'ogspy_game_astro_object');
             }
+            if (!defined('TABLE_GAME_POSITION')) {
+                define('TABLE_GAME_POSITION', 'ogspy_game_position');
+            }
         }
 
         public function testEmpireReportOrderByUsesExpectedColumns(): void
         {
             $this->assertSame('rc.dateRC DESC', Combat_Report_Model::get_empire_report_order_by());
-            $this->assertSame('astro.galaxy ASC, astro.system ASC, astro.row ASC', Combat_Report_Model::get_empire_report_order_by(1, 1));
+            $this->assertSame('position.galaxy ASC, position.system ASC, position.row ASC', Combat_Report_Model::get_empire_report_order_by(1, 1));
             $this->assertSame('total_debris DESC, rc.dateRC DESC', Combat_Report_Model::get_empire_report_order_by(5, 0));
             $this->assertSame('rc.nb_rounds ASC, rc.dateRC DESC', Combat_Report_Model::get_empire_report_order_by(6, 1));
         }
@@ -74,9 +77,9 @@ namespace {
                 'hide_one_round' => 1,
             ]);
 
-            $this->assertContains('astro.galaxy = 2', $clauses);
-            $this->assertContains('astro.system = 145', $clauses);
-            $this->assertContains('astro.row = 9', $clauses);
+            $this->assertContains('position.galaxy = 2', $clauses);
+            $this->assertContains('position.system = 145', $clauses);
+            $this->assertContains('position.row = 9', $clauses);
             $this->assertContains('rc.dateRC >= 100', $clauses);
             $this->assertContains('rc.dateRC <= 200', $clauses);
             $this->assertContains('rc.gain_M >= 0 AND rc.gain_C >= 0 AND rc.gain_D >= 0 AND (rc.gain_M + rc.gain_C + rc.gain_D) >= 3000', $clauses);
@@ -134,8 +137,10 @@ namespace {
 
             $this->assertCount(1, $reports);
             $this->assertSame('1:22:7', $reports[0]['coordinates']);
-            $this->assertStringContainsString('FROM ogspy_game_rc rc INNER JOIN ogspy_game_astro_object astro ON rc.astro_object_id = astro.id WHERE astro.player_id = 42', $db->queries[0]);
-            $this->assertStringContainsString('AND astro.galaxy = 1', $db->queries[0]);
+            $this->assertStringContainsString('FROM ogspy_game_rc rc INNER JOIN ogspy_game_astro_object astro ON rc.astro_object_id = astro.id', $db->queries[0]);
+            $this->assertStringContainsString('WHERE astro.player_id = 42', $db->queries[0]);
+            $this->assertStringContainsString('INNER JOIN ogspy_game_position position ON position.id = astro.position_id', $db->queries[0]);
+            $this->assertStringContainsString('AND position.galaxy = 1', $db->queries[0]);
             $this->assertStringContainsString('AND rc.nb_rounds > 1', $db->queries[0]);
             $this->assertStringContainsString('ORDER BY total_gain ASC, rc.dateRC DESC', $db->queries[0]);
         }

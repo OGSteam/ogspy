@@ -40,19 +40,20 @@ class Spy_Model extends Model_Abstract
         $order = $sort2 === 0 ? " desc" : " asc";
 
         $ordered_by = match ($sort) {
-                1 => "coordinates",
-                2 => "ally",
-                3 => "player",
-                4 => "moon",
-                default => "dateRE"
+                1 => "`position`.`galaxy`" . $order . ", `position`.`system`" . $order . ", `position`.`row`",
+                2 => "`ally_name`",
+                3 => "`player_name`",
+                4 => "`astro`.`type`",
+                default => "`pspy`.`dateRE`"
             } . $order;
 
         $favorite = [];
 
-        $request = "SELECT pspy.`id`, astro.`galaxy`, astro.`system`, astro.`row`, `dateRE`, `user`.`name` AS `user_name`, `astro`.`type`, `ally`.`name` AS `ally_name`, `player`.`name` AS `player_name`, `player`.`status`";
+        $request = "SELECT pspy.`id`, position.`galaxy`, position.`system`, position.`row`, `dateRE`, `user`.`name` AS `user_name`, `astro`.`type`, `ally`.`name` AS `ally_name`, `player`.`name` AS `player_name`, `player`.`status`";
         $request .= ", pspy.`metal`, pspy.`crystal`, pspy.`deuterium`";
         $request .= " FROM " . TABLE_PARSEDSPY . " `pspy`";
         $request .= " INNER JOIN " . TABLE_USER_BUILDING . " `astro` ON `pspy`.`astro_object_id` = `astro`.`id`";
+        $request .= " INNER JOIN " . TABLE_GAME_POSITION . " `position` ON `position`.`id` = `astro`.`position_id`";
         $request .= " INNER JOIN " . TABLE_GAME_PLAYER . " `player` ON `astro`.`player_id` = `player`.`id`";
         $request .= " LEFT JOIN " . TABLE_GAME_ALLY . " `ally` ON `player`.`ally_id` = `ally`.`id`";
         $request .= " INNER JOIN " . TABLE_USER . " `user` ON `user`.`id` = `pspy`.`sender_id`";
@@ -60,13 +61,13 @@ class Spy_Model extends Model_Abstract
 
         // Coordinates filters
         if (!empty($filters['galaxy']) && is_numeric($filters['galaxy'])) {
-            $request .= " AND `astro`.`galaxy` = " . (int)$filters['galaxy'];
+            $request .= " AND `position`.`galaxy` = " . (int)$filters['galaxy'];
         }
         if (!empty($filters['system']) && is_numeric($filters['system'])) {
-            $request .= " AND `astro`.`system` = " . (int)$filters['system'];
+            $request .= " AND `position`.`system` = " . (int)$filters['system'];
         }
         if (!empty($filters['row']) && is_numeric($filters['row'])) {
-            $request .= " AND `astro`.`row` = " . (int)$filters['row'];
+            $request .= " AND `position`.`row` = " . (int)$filters['row'];
         }
 
         // Date range filters
@@ -181,9 +182,10 @@ class Spy_Model extends Model_Abstract
         $request = "SELECT COUNT(pspy.id) as spy_count
                 FROM " . TABLE_PARSEDSPY . " pspy
                 INNER JOIN " . TABLE_USER_BUILDING . " astro ON pspy.astro_object_id = astro.id
-                AND astro.galaxy = " . $galaxy . "
-                AND astro.system = " . $system . "
-                AND astro.row = " . $row;
+                INNER JOIN " . TABLE_GAME_POSITION . " position ON position.id = astro.position_id
+                AND position.galaxy = " . $galaxy . "
+                AND position.system = " . $system . "
+                AND position.row = " . $row;
 
         $result = $this->db->sql_query($request);
         $data = $this->db->sql_fetch_assoc($result);
