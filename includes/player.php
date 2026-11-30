@@ -145,17 +145,17 @@ function user_del_building()
         redirection("index.php?action=message&id_message=errorfatal&info");
     }
 
-    $userLifeformModel->delete_astro_object(intval($pub_planet_id));
-    $userBuildingModel->delete_user_aster($user_data["player_id"], intval($pub_planet_id)); //batiment
-    $userDefenseModel->delete_user_aster(intval($pub_planet_id)); //defense
+    $playerId = (int)$user_data['player_id'];
+    $objectIds = $userBuildingModel->get_owned_object_ids_for_removal($playerId, (int)$pub_planet_id);
+    if ($objectIds === []) {
+        redirection("index.php?action=message&id_message=errordata&info");
+        return;
+    }
 
-
-    // si on supprime une planete; la lune doit suivre
-    if (intval($pub_planet_id) < 199) {
-        $moon_id = (intval($pub_planet_id) + 100);
-        $userLifeformModel->delete_astro_object($moon_id);
-        $userBuildingModel->delete_user_aster($user_data["player_id"], $moon_id); //batiment
-        $userDefenseModel->delete_user_aster($moon_id); //defense
+    foreach ($objectIds as $objectId) {
+        $userLifeformModel->delete_astro_object($objectId);
+        $userDefenseModel->delete_user_aster($objectId);
+        $userBuildingModel->delete_user_aster($playerId, $objectId);
     }
 
     //si plus de planete

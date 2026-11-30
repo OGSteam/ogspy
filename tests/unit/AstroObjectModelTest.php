@@ -10,6 +10,7 @@ if (!defined('IN_SPYOGAME')) {
 
 foreach ([
     'TABLE_USER_BUILDING' => 'ogspy_game_astro_object',
+    'TABLE_GAME_POSITION' => 'ogspy_game_position',
     'TABLE_USER' => 'ogspy_user',
     'TABLE_GAME_PLAYER' => 'ogspy_game_player',
     'TABLE_GAME_ALLY' => 'ogspy_game_ally',
@@ -26,17 +27,13 @@ class FakeAstroObjectDb
 
     public function __construct(
         private array $rows,
-        private int $count,
-        private array $spyRows = []
+        private int $count
     ) {
     }
 
     public function sql_query(string $query): string
     {
         $this->queries[] = $query;
-        if (str_contains($query, 'SELECT `coordinates`, `active`')) {
-            return 'spy';
-        }
         return str_starts_with($query, 'SELECT count(*)') ? 'count' : 'rows';
     }
 
@@ -47,9 +44,6 @@ class FakeAstroObjectDb
 
     public function sql_fetch_assoc(string $result): array|false
     {
-        if ($result === 'spy') {
-            return array_shift($this->spyRows) ?: false;
-        }
         return array_shift($this->rows) ?: false;
     }
 
@@ -90,12 +84,12 @@ class AstroObjectModelTest extends TestCase
         $this->assertSame('planet', $result['planets'][0]['type']);
         $this->assertSame('7', $result['planets'][0]['Pha']);
         $this->assertStringContainsString(
-            "LEFT JOIN ogspy_game_astro_object moon ON moon.`galaxy` = uni.`galaxy`",
+            "LEFT JOIN ogspy_game_astro_object moon ON moon.`position_id` = uni.`position_id`",
             $db->queries[0]
         );
         $this->assertStringContainsString("moon.`type` = 'moon'", $db->queries[0]);
         $this->assertStringContainsString("WHERE uni.`type` = 'planet'", $db->queries[0]);
-        $this->assertStringContainsString("uni.`galaxy` BETWEEN 1 AND 2", $db->queries[0]);
+        $this->assertStringContainsString("position.`galaxy` BETWEEN 1 AND 2", $db->queries[0]);
         $this->assertStringContainsString('LIMIT 0, 30', $db->queries[1]);
     }
 
@@ -135,9 +129,12 @@ class AstroObjectModelTest extends TestCase
         $this->assertStringNotContainsString('ogspy_game_astro_object moon', $db->queries[0]);
     }
 
-    public function testSpiedSearchKeepsTypeFilterAcrossAllCoordinates(): void
+    public function testSpiedSearchUsesActiveReportsAtThePositionWithoutMultiplyingResults(): void
     {
-        $criteria = (new SearchCriteria_Helper($this->serverConfig))->setIsSpied(true);
+        $criteria = (new SearchCriteria_Helper($this->serverConfig))
+            ->setIsSpied(true)
+            ->setGalaxyDown(1)
+            ->setGalaxyUp(2);
 
         [, $db] = $this->runFind($criteria, [[
             'type' => 'planet',
@@ -145,24 +142,23 @@ class AstroObjectModelTest extends TestCase
             'system' => '14',
             'row' => '5',
             'moon_id' => null,
-        ]], [
-            ['coordinates' => '1:14:5'],
-            ['coordinates' => '2:20:8'],
-        ]);
+        ]]);
 
-        $selectQuery = $db->queries[2];
-        $this->assertStringContainsString(
-            "uni.`type` = 'planet' AND ((uni.`galaxy` = 1 AND uni.`system` = 14 AND uni.`row` = 5)"
-                . " OR (uni.`galaxy` = 2 AND uni.`system` = 20 AND uni.`row` = 8))",
-            $selectQuery
-        );
+        $this->assertCount(2, $db->queries);
+        foreach ($db->queries as $query) {
+            $this->assertStringContainsString("uni.`type` = 'planet'", $query);
+            $this->assertStringContainsString('position.`galaxy` BETWEEN 1 AND 2', $query);
+            $this->assertStringContainsString('AND EXISTS (SELECT 1 FROM ogspy_game_astro_object target', $query);
+            $this->assertStringContainsString('spy.`astro_object_id` = target.`id`', $query);
+            $this->assertStringContainsString('target.`position_id` = uni.`position_id` AND spy.`active` = 1', $query);
+        }
     }
 
-    private function runFind(SearchCriteria_Helper $criteria, array $rows, array $spyRows = []): array
+    private function runFind(SearchCriteria_Helper $criteria, array $rows): array
     {
         global $db, $log;
 
-        $db = new FakeAstroObjectDb($rows, count($rows), $spyRows);
+        $db = new FakeAstroObjectDb($rows, count($rows));
         $log = new Monolog\Logger('test');
         $model = new AstroObject_Model();
 

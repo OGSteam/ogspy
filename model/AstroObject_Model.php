@@ -19,80 +19,6 @@ use Ogsteam\Ogspy\Helper\SearchCriteria_Helper;
 class AstroObject_Model extends Model_Abstract
 {
     /**
-     * Updates the details of a planet in the database.
-     *
-     * This method constructs and executes an SQL query to update the record
-     * for a specific planet in the user building table. The update is performed
-     * based on the galaxy, system, and row coordinates of the planet.
-     *
-     * @param array $planet An associative array containing the following keys:
-     *                       - planet_name: The name of the planet (string).
-     *                       - player_name: The name of the player owning the planet (string).
-     *                       - ally_tag: The ally tag associated with the player (string).
-     *                       - status: The status of the planet (string).
-     *                       - moon: Information about the presence of a moon (string).
-     *                       - last_update: The timestamp of the last update (int).
-     *                       - last_update_user_id: The ID of the user who last updated (int).
-     *                       - galaxy: The galaxy in which the planet is located (int).
-     *                       - system: The system in which the planet is located (int).
-     *                       - row: The row in which the planet is located (int).
-     *
-     * @return void This method does not return any value.
-     */
-    public function update(array $planet)
-    {
-        $query = 'UPDATE ' . TABLE_USER_BUILDING . '
-                  SET `name` = "' . $this->db->sql_escape_string($planet['planet_name']) . '",
-                      `player` = "' . $this->db->sql_escape_string($planet['player_name']) . '",
-                      `ally` = "' . $this->db->sql_escape_string($planet['ally_tag']) . '",
-                      `status` = "' . $this->db->sql_escape_string($planet['status']) . '",
-                      `moon` = "' . $this->db->sql_escape_string($planet['moon']) . '",
-                      `last_update` = ' . (int)$planet['last_update'] . ',
-                      `last_update_user_id` = ' . (int)$planet['last_update_user_id']
-            . ' WHERE `galaxy` = ' . (int)$planet['galaxy'] . ' AND `system` = ' . (int)$planet['system'] . ' AND `row` = ' . (int)$planet['row'];
-
-        $this->db->sql_query($query);
-    }
-
-    /**
-     * Adds a new planet entry to the database.
-     *
-     * This method inserts a new record into the user building database table with
-     * the provided planet details, including galaxy, system, row, planet name,
-     * player name, ally tag, status, last update, last update user, and moon information.
-     *
-     * @param array $planet An associative array containing the planet details:
-     *                      - 'galaxy' (int): The galaxy number of the planet.
-     *                      - 'system' (int): The system number of the planet.
-     *                      - 'row' (int): The row number where the planet is located.
-     *                      - 'planet_name' (string): The name of the planet.
-     *                      - 'player_name' (string): The name of the player owning the planet.
-     *                      - 'ally_tag' (string): The alliance tag of the player.
-     *                      - 'status' (string): The status of the planet.
-     *                      - 'last_update' (int): The timestamp of the last update.
-     *                      - 'last_update_user_id' (int): The ID of the user who performed the last update.
-     *                      - 'moon' (string): Indicates whether the planet has a moon.
-     *
-     * @return void
-     */
-    public function add(array $planet)
-    {
-
-        $query = 'INSERT INTO ' . TABLE_USER_BUILDING . ' (`galaxy`, `system`, `row`, `name`, `player`, `ally`, `status`, `last_update`, `last_update_user_id`, `moon`)
-                         VALUES (' . (int)$planet['galaxy'] . ',
-                                 ' . (int)$planet['system'] . ',
-                                 ' . (int)$planet['row'] . ',
-                                 "' . $this->db->sql_escape_string($planet['planet_name']) . '",
-                                 "' . $this->db->sql_escape_string($planet['player_name']) . '",
-                                 "' . $this->db->sql_escape_string($planet['ally_tag']) . '",
-                                 "' . $this->db->sql_escape_string($planet['status']) . '",
-                                 ' . (int)$planet['last_update'] . ',
-                                 ' . (int)$planet['last_update_user_id'] . ',
-                                 "' . $this->db->sql_escape_string($planet['moon']) . '")';
-        $this->db->sql_query($query);
-    }
-
-    /**
      * Resizes the universe by removing entries in the user building table that exceed the specified galaxy and system limits.
      *
      * This method executes a SQL query to delete records from the database where the galaxy number is greater than the specified new galaxy limit
@@ -108,8 +34,10 @@ class AstroObject_Model extends Model_Abstract
         $newGalaxy = (int)$newGalaxy;
         $newSystem = (int)$newSystem;
 
-        $query = "DELETE FROM `" . TABLE_USER_BUILDING . "` WHERE `galaxy` > $newGalaxy OR `system` > $newSystem";
-        $this->db->sql_query($query);
+        $positionFilter = "SELECT `id` FROM " . TABLE_GAME_POSITION
+            . " WHERE `galaxy` > $newGalaxy OR `system` > $newSystem";
+        $this->db->sql_query("DELETE FROM " . TABLE_USER_BUILDING . " WHERE `position_id` IN ($positionFilter)");
+        $this->db->sql_query("DELETE FROM " . TABLE_GAME_POSITION . " WHERE `galaxy` > $newGalaxy OR `system` > $newSystem");
     }
 
     /**
@@ -158,9 +86,9 @@ class AstroObject_Model extends Model_Abstract
         // 1. Fetch Planets and their direct associated data (player, ally)
         $planet_request = "
                 SELECT
-                    p.`galaxy`,
-                    p.`system`,
-                    p.`row`,
+                    position.`galaxy`,
+                    position.`system`,
+                    position.`row`,
                     p.`name` AS planet_name,
                     p.`Pha` AS phalanx,
                     p.`PoSa` AS gate,
@@ -175,16 +103,17 @@ class AstroObject_Model extends Model_Abstract
                     ga.`name` AS ally_name,
                     ga.`tag` AS ally_tag
                 FROM `" . TABLE_USER_BUILDING . "` p
+                INNER JOIN `" . TABLE_GAME_POSITION . "` position ON position.`id` = p.`position_id`
                 LEFT JOIN `" . TABLE_GAME_PLAYER . "` gp ON gp.`id` = p.`player_id`
                 LEFT JOIN `" . TABLE_GAME_ALLY . "` ga ON ga.`id` = gp.`ally_id`
                 LEFT JOIN `" . TABLE_USER . "` u ON u.`id` = p.`last_update_user_id`
                 WHERE
                     p.`type` = 'planet'
-                    AND p.`galaxy` = " . $galaxy . "
-                    AND p.`system` BETWEEN " . $system_down . " AND " . $system_up . "
+                    AND position.`galaxy` = " . $galaxy . "
+                    AND position.`system` BETWEEN " . $system_down . " AND " . $system_up . "
                 ORDER BY
-                    p.`system`,
-                    p.`row`
+                    position.`system`,
+                    position.`row`
             ";
 
         $planet_result = $this->db->sql_query($planet_request);
@@ -210,11 +139,12 @@ class AstroObject_Model extends Model_Abstract
             }
         }
         // 2. Fetch Moons in the same range
-        $moon_request = "SELECT `galaxy`, `system`, `row`, `name` AS moon_name, `Pha` AS phalanx_level, `PoSa` AS gate_level, `last_update_moon` " .
-            "FROM `" . TABLE_USER_BUILDING . "` " .
-            "WHERE `type` = 'moon' " .
-            "  AND `galaxy` = " . $galaxy .
-            "  AND `system` BETWEEN " . $system_down . " AND " . $system_up;
+        $moon_request = "SELECT position.`galaxy`, position.`system`, position.`row`, moon.`name` AS moon_name, moon.`Pha` AS phalanx_level, moon.`PoSa` AS gate_level, moon.`last_update_moon` " .
+            "FROM `" . TABLE_USER_BUILDING . "` moon " .
+            "INNER JOIN `" . TABLE_GAME_POSITION . "` position ON position.`id` = moon.`position_id` " .
+            "WHERE moon.`type` = 'moon' " .
+            "  AND position.`galaxy` = " . $galaxy .
+            "  AND position.`system` BETWEEN " . $system_down . " AND " . $system_up;
 
         $moon_result = $this->db->sql_query($moon_request);
         $moons_details = [];
@@ -259,9 +189,10 @@ class AstroObject_Model extends Model_Abstract
      */
     public function get_nb_planets(int $galaxy, int $system_down, int $system_up)
     {
-        $request = "SELECT count(*) FROM " . TABLE_USER_BUILDING;
-        $request .= " WHERE `type` = 'planet' AND `galaxy` = " . $galaxy;
-        $request .= " AND `system` BETWEEN " . $system_down . " AND " . ($system_up);
+        $request = "SELECT count(*) FROM " . TABLE_USER_BUILDING . " object";
+        $request .= " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`";
+        $request .= " WHERE object.`type` = 'planet' AND position.`galaxy` = " . $galaxy;
+        $request .= " AND position.`system` BETWEEN " . $system_down . " AND " . ($system_up);
 
         $result = $this->db->sql_query($request);
         $row = $this->db->sql_fetch_row($result);
@@ -286,9 +217,10 @@ class AstroObject_Model extends Model_Abstract
     {
         $totalPlanets = (1 + ($system_up - $system_down)) * 15;
 
-        $request = "SELECT count(*) FROM " . TABLE_USER_BUILDING;
-        $request .= " WHERE `type` = 'planet' AND `galaxy` = " . $galaxy;
-        $request .= " AND `system` BETWEEN " . $system_down . " AND " . ($system_up);
+        $request = "SELECT count(*) FROM " . TABLE_USER_BUILDING . " object";
+        $request .= " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`";
+        $request .= " WHERE object.`type` = 'planet' AND position.`galaxy` = " . $galaxy;
+        $request .= " AND position.`system` BETWEEN " . $system_down . " AND " . ($system_up);
 
         $result = $this->db->sql_query($request);
         $row = $this->db->sql_fetch_row($result);
@@ -310,9 +242,10 @@ class AstroObject_Model extends Model_Abstract
      */
     public function get_last_update(int $galaxy, int $system_down, int $system_up)
     {
-        $request = "SELECT MAX(`last_update`) FROM " . TABLE_USER_BUILDING;
-        $request .= " WHERE `galaxy` = " . $galaxy;
-        $request .= " AND `system` BETWEEN " . $system_down . " AND " . ($system_up);
+        $request = "SELECT MAX(object.`last_update`) FROM " . TABLE_USER_BUILDING . " object";
+        $request .= " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`";
+        $request .= " WHERE position.`galaxy` = " . $galaxy;
+        $request .= " AND position.`system` BETWEEN " . $system_down . " AND " . ($system_up);
 
         $result = $this->db->sql_query($request);
         $row = $this->db->sql_fetch_row($result);
@@ -370,14 +303,15 @@ class AstroObject_Model extends Model_Abstract
         global $log;
         $escaped_ally_tag = $this->db->sql_escape_string($ally_tag_filter);
 
-        $request = "SELECT aub.`galaxy`, aub.`system`, aub.`row`, gp.`name` AS player_name ";
+        $request = "SELECT position.`galaxy`, position.`system`, position.`row`, gp.`name` AS player_name ";
         $request .= "FROM `" . TABLE_USER_BUILDING . "` aub ";
+        $request .= "INNER JOIN `" . TABLE_GAME_POSITION . "` position ON position.`id` = aub.`position_id` ";
         $request .= "INNER JOIN `" . TABLE_GAME_PLAYER . "` gp ON aub.`player_id` = gp.`id` ";
         $request .= "INNER JOIN `" . TABLE_GAME_ALLY . "` ga ON gp.`ally_id` = ga.`id` ";
-        $request .= "WHERE aub.`galaxy` = " . $galaxy . " ";
-        $request .= "AND aub.`system` BETWEEN " . $system_down . " AND " . $system_up . " ";
+        $request .= "WHERE position.`galaxy` = " . $galaxy . " ";
+        $request .= "AND position.`system` BETWEEN " . $system_down . " AND " . $system_up . " ";
         $request .= "AND ga.`tag` LIKE '" . $escaped_ally_tag . "' ";
-        $request .= "ORDER BY gp.`name`, aub.`galaxy`, aub.`system`, aub.`row`";
+        $request .= "ORDER BY gp.`name`, position.`galaxy`, position.`system`, position.`row`";
 
         $result = $this->db->sql_query($request);
         $population = array();
@@ -385,8 +319,6 @@ class AstroObject_Model extends Model_Abstract
         if (!$result) {
             $log->error("[OGSpy_AstroObject_Model] get_ally_position - SQL Query FAILED!", ['error' => $this->db->sql_error()]);
         } else {
-            // The query selects 4 columns: aub.galaxy, aub.system, aub.row, gp.name AS player_name
-            // list() assignment will map these in order.
             while ($row_data = $this->db->sql_fetch_row($result)) {
                 $population[] = array(
                     "galaxy" => $row_data[0],
@@ -452,11 +384,12 @@ class AstroObject_Model extends Model_Abstract
      */
     public function get_planetId_by_coordinates(int $galaxy, int $system, int $row)
     {
-        $request_planet_id = "SELECT `id` FROM " . TABLE_USER_BUILDING . " WHERE `galaxy` = " . $galaxy . " AND `system` = " . $system . " AND `row` = " . $row;
+        $request_planet_id = "SELECT object.`id` FROM " . TABLE_USER_BUILDING . " object"
+            . " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`"
+            . " WHERE object.`type` = 'planet' AND position.`galaxy` = " . $galaxy
+            . " AND position.`system` = " . $system . " AND position.`row` = " . $row;
         $result_planet_id = $this->db->sql_query($request_planet_id);
-        [$planet_id] = $this->db->sql_fetch_row($result_planet_id); //Récupère le nom de la planète
-
-        return $planet_id;
+        return $this->db->sql_fetch_row($result_planet_id)[0] ?? null;
     }
 
     /**
@@ -475,7 +408,10 @@ class AstroObject_Model extends Model_Abstract
         $system = 0;
         $row = 0;
 
-        $request_planet_id = "SELECT `galaxy`, `system`, `row` FROM " . TABLE_USER_BUILDING . " WHERE `id` = " . $astroObject_id;
+        $request_planet_id = "SELECT position.`galaxy`, position.`system`, position.`row`"
+            . " FROM " . TABLE_USER_BUILDING . " object"
+            . " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`"
+            . " WHERE object.`id` = " . $astroObject_id;
         $result_planet_id = $this->db->sql_query($request_planet_id);
         if ($result_planet_id) {
             [$galaxy, $system, $row] = $this->db->sql_fetch_row($result_planet_id);
@@ -498,11 +434,12 @@ class AstroObject_Model extends Model_Abstract
      */
     public function get_phalanx(int $galaxy): array
     {
-        $req = "SELECT ub.`galaxy`, ub.`system`, ub.`row`, ub.`Pha`, ub.`PoSa`, ub.`name`, gp.`name` AS player_name, ga.`tag` AS ally_tag
+        $req = "SELECT position.`galaxy`, position.`system`, position.`row`, ub.`Pha`, ub.`PoSa`, ub.`name`, gp.`name` AS player_name, ga.`tag` AS ally_tag
                 FROM " . TABLE_USER_BUILDING . " ub
+                INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = ub.`position_id`
                 LEFT JOIN " . TABLE_GAME_PLAYER . " gp ON ub.`player_id` = gp.`id`
                 LEFT JOIN " . TABLE_GAME_ALLY . " ga ON gp.`ally_id` = ga.`id`
-                WHERE ub.`galaxy` = '" . $galaxy . "' AND ub.`type` = 'moon' AND ub.`Pha` > 0";
+                WHERE position.`galaxy` = '" . $galaxy . "' AND ub.`type` = 'moon' AND ub.`Pha` > 0";
 
         $result = $this->db->sql_query($req);
         $data = array();
@@ -540,25 +477,30 @@ class AstroObject_Model extends Model_Abstract
     {
         $obsolete = array();
 
-        $field = "last_update";
-        $row_field = "";
-        $moon = 0;
-        if ($forMoon) {
-            $field = "last_update_moon";
-            $row_field = ", `row`";
-            $moon = 1;
-        }
+        $field = $forMoon ? "last_update_moon" : "last_update";
+        $type = $forMoon ? "moon" : "planet";
+        $rowField = $forMoon ? ", position.`row`" : "";
 
-        $request = "SELECT DISTINCT `galaxy`, `system`" . $row_field . " FROM " . TABLE_USER_BUILDING . " WHERE moon = '" . $moon . "' AND " . $field . " BETWEEN " . $system_up . " AND " . $system_down;
+        $request = "SELECT DISTINCT position.`galaxy`, position.`system`" . $rowField
+            . " FROM " . TABLE_USER_BUILDING . " object"
+            . " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`"
+            . " WHERE object.`type` = '" . $type . "' AND object.`" . $field . "` BETWEEN " . $system_up . " AND " . $system_down;
         if ($galaxy != 0) {
-            $request .= " AND `galaxy` = " . (int)$galaxy;
+            $request .= " AND position.`galaxy` = " . (int)$galaxy;
         }
-        $request .= " ORDER BY `galaxy`, `system`, `row` LIMIT 0, 51";
+        $request .= " ORDER BY position.`galaxy`, position.`system`";
+        if ($forMoon) {
+            $request .= ", position.`row`";
+        }
+        $request .= " LIMIT 0, 51";
         $result = $this->db->sql_query($request);
 
 
         while ($row = $this->db->sql_fetch_assoc($result)) {
-            $request = "SELECT MIN(" . $field . ") FROM " . TABLE_USER_BUILDING . " WHERE `galaxy` = " . $row["galaxy"] . " AND `system` = " . $row["system"];
+            $request = "SELECT MIN(object.`" . $field . "`) FROM " . TABLE_USER_BUILDING . " object"
+                . " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`"
+                . " WHERE object.`type` = '" . $type . "' AND position.`galaxy` = " . $row["galaxy"]
+                . " AND position.`system` = " . $row["system"];
             $result2 = $this->db->sql_query($request);
             $row_last_update = $this->db->sql_fetch_row($result2);
             $last_update = (is_array($row_last_update) && isset($row_last_update[0])) ? $row_last_update[0] : null;
@@ -577,18 +519,17 @@ class AstroObject_Model extends Model_Abstract
         $objectDetails = $isMoonSearch
             ? "uni.`Pha`, uni.`PoSa`, uni.`last_update_moon`, NULL AS moon_id,"
             : "COALESCE(moon.`Pha`, uni.`Pha`) AS Pha, COALESCE(moon.`PoSa`, uni.`PoSa`) AS PoSa,"
-                . " moon.`last_update_moon`, moon.`moon_id`,";
+                . " moon.`last_update_moon`, moon.`id` AS moon_id,";
 
-        $select = "SELECT uni.`type`, uni.`galaxy`, uni.`system`, uni.`row`, " . $objectDetails .
+        $select = "SELECT uni.`type`, position.`galaxy`, position.`system`, position.`row`, " . $objectDetails .
             " ally.`name` AS ally_name, ally.`id` AS ally_id, player.`name` AS player_name, player.`id` AS player_id, player.`status` AS player_status," .
             " uni.`last_update`, user.`name` AS last_update_user_name, uni.`name` AS planet_name," .
             " uni.`last_update_user_id`, player.`datadate` AS player_last_active";
         $moonJoin = $isMoonSearch ? '' :
             " LEFT JOIN " . TABLE_USER_BUILDING . " moon"
-            . " ON moon.`galaxy` = uni.`galaxy`"
-            . " AND moon.`system` = uni.`system`"
-            . " AND moon.`row` = uni.`row` AND moon.`type` = 'moon'";
-        $request = " FROM " . TABLE_USER_BUILDING . " uni" . $moonJoin .
+            . " ON moon.`position_id` = uni.`position_id` AND moon.`type` = 'moon'";
+        $request = " FROM " . TABLE_USER_BUILDING . " uni"
+            . " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = uni.`position_id`" . $moonJoin .
             " LEFT JOIN " . TABLE_USER . "  user  ON uni.`last_update_user_id` = user.`id`" . // uni.last_update_user_id
             " LEFT JOIN " . TABLE_GAME_PLAYER . "  player  ON player.`id`  = uni.`player_id`" .
             " LEFT JOIN " . TABLE_GAME_ALLY . "  ally  ON ally.`id` = player.`ally_id`";
@@ -615,25 +556,25 @@ class AstroObject_Model extends Model_Abstract
             $where .= " uni.`name` LIKE '" . $this->db->sql_escape_string($criteria->getPlanetName()) . "'";
         }
 
-        if ($criteria->getGalaxyDown() != null && $criteria->getGalaxyUp() != null && !$criteria->getIsSpied()) {
+        if ($criteria->getGalaxyDown() != null && $criteria->getGalaxyUp() != null) {
             if ($where != "") {
                 $where .= " AND ";
             }
-            $where .= " uni.`galaxy` BETWEEN " . $criteria->getGalaxyDown() . " AND " . $criteria->getGalaxyUp();
+            $where .= " position.`galaxy` BETWEEN " . $criteria->getGalaxyDown() . " AND " . $criteria->getGalaxyUp();
         }
 
-        if ($criteria->getSystemDown() != null && $criteria->getSystemUp() != null && !$criteria->getIsSpied()) {
+        if ($criteria->getSystemDown() != null && $criteria->getSystemUp() != null) {
             if ($where != "") {
                 $where .= " AND ";
             }
-            $where .= " uni.`system` BETWEEN " . $criteria->getSystemDown() . " AND " . $criteria->getSystemUp();
+            $where .= " position.`system` BETWEEN " . $criteria->getSystemDown() . " AND " . $criteria->getSystemUp();
         }
 
-        if ($criteria->getRowDown() != null && $criteria->getRowUp() != null && !$criteria->getIsSpied()) {
+        if ($criteria->getRowDown() != null && $criteria->getRowUp() != null) {
             if ($where != "") {
                 $where .= " AND ";
             }
-            $where .= " uni.`row` BETWEEN " . $criteria->getRowDown() . " AND " . $criteria->getRowUp();
+            $where .= " position.`row` BETWEEN " . $criteria->getRowDown() . " AND " . $criteria->getRowUp();
         }
 
         if ($criteria->getIsInactive()) {
@@ -643,55 +584,11 @@ class AstroObject_Model extends Model_Abstract
             $where .= " player.`status` LIKE ('%i%')";
         }
 
-        //Binu : Ajout du critère espionné
         if ($criteria->getIsSpied()) {
-
-            //Binu : Récupération des planètes espionnées
-
-            $spy_query = "SELECT `coordinates`, `active` FROM " . TABLE_PARSEDSPY . " WHERE `active` = '1'";
-            $spy_where = "";
-            if (($criteria->getGalaxyDown() !== null && $criteria->getGalaxyUp() !== null) || ($criteria->getSystemDown() !== null && $criteria->getSystemUp() !== null) || ($criteria->getRowDown() !== null && $criteria->getRowUp() !== null)) {
-                $coordinates = $criteria->getArrayCoordinates();
-                $spy_where .= " AND ";
-                $nb_coord = count($coordinates);
-                if ($nb_coord > 1) {
-                    $spy_where .= "(";
-                }
-                for ($i = 0; $i < $nb_coord; $i++) {
-                    $spy_where .= "`coordinates` = '" . $coordinates[$i] . "'";
-                    if ($nb_coord > 1 && $i != ($nb_coord - 1)) {
-                        $spy_where .= " OR ";
-                    }
-                }
-                if ($nb_coord > 1) {
-                    $spy_where .= ")";
-                }
-            }
-            $spy_query .= $spy_where . " ORDER BY `coordinates`";
-            $spy_result = $this->db->sql_query($spy_query);
-            while ($spy_coordinate = $this->db->sql_fetch_assoc($spy_result)) {
-                $spy_coordinates[] = $spy_coordinate['coordinates'];
-            }
-
-            //Binu : Sélection des planètes ayant été espionnées
-            if (isset($spy_coordinates)) {
-                $coordinateClauses = [];
-                for ($i = 0; $i < count($spy_coordinates); $i++) {
-                    $split = explode(":", $spy_coordinates[$i]);
-                    $galaxy = $split[0];
-                    $system = $split[1];
-                    $row = $split[2];
-                    $coordinateClauses[] = "(uni.`galaxy` = " . $galaxy
-                        . " AND uni.`system` = " . $system
-                        . " AND uni.`row` = " . $row . ")";
-                }
-                $where .= " AND (" . implode(" OR ", $coordinateClauses) . ")";
-            } else {
-                //Binu : Si aucune planète de l'intervalle paramétré n'a été espionné, on s'assure qu'il n'y aura pas de résultat
-                $where .= " AND uni.`galaxy` = 0";
-            }
+            $where .= " AND EXISTS (SELECT 1 FROM " . TABLE_USER_BUILDING . " target"
+                . " INNER JOIN " . TABLE_PARSEDSPY . " spy ON spy.`astro_object_id` = target.`id`"
+                . " WHERE target.`position_id` = uni.`position_id` AND spy.`active` = 1)";
         }
-        //Fin correctif
 
         $query = $select . $request;
         if ($where != "") {
@@ -706,7 +603,10 @@ class AstroObject_Model extends Model_Abstract
                 $query .= ", ";
             }
 
-            $query .= "`{$this->db->sql_escape_string($key)}`";
+            $column = in_array($key, ['galaxy', 'system', 'row'], true)
+                ? "position.`{$key}`"
+                : "`{$this->db->sql_escape_string($key)}`";
+            $query .= $column;
             if ($value == 'DESC') {
                 $query .= ' DESC';
             }

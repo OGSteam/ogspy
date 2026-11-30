@@ -10,6 +10,9 @@ if (!defined('IN_SPYOGAME')) {
 if (!defined('TABLE_USER_BUILDING')) {
     define('TABLE_USER_BUILDING', 'ogspy_game_astro_object');
 }
+if (!defined('TABLE_GAME_POSITION')) {
+    define('TABLE_GAME_POSITION', 'ogspy_game_position');
+}
 
 require_once dirname(__DIR__, 2) . '/includes/player.php';
 
