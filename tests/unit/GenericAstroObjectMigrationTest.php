@@ -1,5 +1,7 @@
 <?php
 
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 require_once dirname(__DIR__, 2) . '/install/migrations/20261127001_GenericAstroObjectIdentity.php';
@@ -26,5 +28,21 @@ class GenericAstroObjectMigrationTest extends TestCase
 
         $this->expectException(MigrationRollbackException::class);
         $migration->down();
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testUpgradeTargetsThePositionTableUsedAtRuntime(): void
+    {
+        define('IN_SPYOGAME', true);
+        $GLOBALS['table_prefix'] = 'custom_';
+        require dirname(__DIR__, 2) . '/includes/config.php';
+        require dirname(__DIR__, 2) . '/install/version.php';
+
+        $migration = new Migration_20261127001_GenericAstroObjectIdentity();
+        $sql = str_replace('ogspy_', 'custom_', $migration->up());
+
+        $this->assertSame($database_version, $migration->getVersion());
+        $this->assertStringContainsString('CREATE TABLE `' . TABLE_GAME_POSITION . '`', $sql);
     }
 }
