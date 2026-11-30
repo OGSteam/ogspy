@@ -36,8 +36,8 @@ class GenericAstroObjectMigrationTest extends TestCase
     {
         define('IN_SPYOGAME', true);
         $GLOBALS['table_prefix'] = 'custom_';
-        require dirname(__DIR__, 2) . '/includes/config.php';
-        require dirname(__DIR__, 2) . '/install/version.php';
+        require_once dirname(__DIR__, 2) . '/includes/config.php';
+        require_once dirname(__DIR__, 2) . '/install/version.php';
 
         $migration = new Migration_20261127001_GenericAstroObjectIdentity();
         $sql = str_replace('ogspy_', 'custom_', $migration->up());
