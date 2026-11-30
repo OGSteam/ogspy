@@ -25,6 +25,8 @@ DROP TABLE IF EXISTS
     `ogspy_game_ally`,
     `ogspy_game_universe`,
     `ogspy_game_astro_object`,
+    `ogspy_game_position`,
+    `ogspy_game_debris_field`,
     `ogspy_game_lifeform_building`,
     `ogspy_game_lifeform_research`,
     `ogspy_game_lifeform_resource_history`,
@@ -295,15 +297,44 @@ CREATE TABLE `ogspy_game_ally`
     COLLATE = utf8mb4_bin;
 
 --
+-- Structure de la table `ogspy_game_position`
+--
+CREATE TABLE `ogspy_game_position`
+(
+    `id`      INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+    `galaxy`  SMALLINT UNSIGNED NOT NULL,
+    `system`  SMALLINT UNSIGNED NOT NULL,
+    `row`     TINYINT UNSIGNED  NOT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `coordinates` (`galaxy`, `system`, `row`)
+) DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_bin;
+
+--
+-- Structure de la table `ogspy_game_debris_field`
+--
+CREATE TABLE `ogspy_game_debris_field`
+(
+    `galaxy`           SMALLINT UNSIGNED NOT NULL,
+    `system`           SMALLINT UNSIGNED NOT NULL,
+    `position`         TINYINT UNSIGNED  NOT NULL,
+    `metal`            BIGINT UNSIGNED   NOT NULL,
+    `crystal`          BIGINT UNSIGNED   NOT NULL,
+    `deuterium`        BIGINT UNSIGNED   NULL,
+    `observed_at`      INT UNSIGNED      NOT NULL,
+    `observer_user_id` INT               NOT NULL,
+    PRIMARY KEY (`galaxy`, `system`, `position`)
+) ENGINE = InnoDB;
+
+--
 -- Structure de la table `ogspy_game_astro_object`
 --
 CREATE TABLE `ogspy_game_astro_object`
 (
-    `id`                  INT         NOT NULL,
-    `type`                VARCHAR(10) NOT NULL DEFAULT 'planet' COMMENT 'Type astre : planet, moon, debris,...',
-    `galaxy`              SMALLINT    NOT NULL DEFAULT '1',
-    `system`              SMALLINT(3) NOT NULL DEFAULT '1',
-    `row`                 SMALLINT    NOT NULL DEFAULT '1',
+    `id`                  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `external_id`         INT          NULL COMMENT 'Identifiant fourni par OGame, absent pour les objets locaux',
+    `position_id`         INT UNSIGNED NOT NULL,
+    `type`                VARCHAR(16)  NOT NULL DEFAULT 'planet' COMMENT 'Type objet : planet, moon,...',
     `name`                VARCHAR(50) NOT NULL DEFAULT '',
     `player_id`           INT         NOT NULL DEFAULT '0',
     `fields`              SMALLINT(3) NOT NULL DEFAULT '0',
@@ -343,7 +374,9 @@ CREATE TABLE `ogspy_game_astro_object`
     `last_update_moon`    INT         NOT NULL DEFAULT '0',
     `last_update_user_id` INT         NOT NULL DEFAULT '0',
     PRIMARY KEY (`id`),
-    KEY `univers` (`galaxy`, `system`, `row`)
+    UNIQUE KEY `external_id` (`external_id`),
+    UNIQUE KEY `position_type` (`position_id`, `type`),
+    KEY `player_id` (`player_id`)
 ) DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_bin;
 

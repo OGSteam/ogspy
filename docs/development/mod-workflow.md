@@ -39,6 +39,10 @@ Use the ignored `mod/<name>` directory to test a module with a local OGSpy check
 
 If a change also requires an OGSpy core/API change, keep the core and module changes in their respective repositories and PRs. Link the related PRs and state the order required for deployment.
 
+When testing Xtense debris imports, first apply OGSpy migration `20261130001`. Xtense stores one observation per galaxy, system, and position, including position 16. Only complete snapshots (debris data for all 16 positions) replace the stored observations. An explicit zero clears a resource; a missing deuterium amount remains unknown.
+
+In the Galaxy view and for matching positions in Search, only positions with resources show a debris icon. Hover over it to see the recorded amounts and observation time. Debris does not affect which positions match a search.
+
 ## Release Packaging
 
 The release workflow currently checks out `ogsteam/mod-xtense` and `ogsteam/mod-autoupdate` into `mod/xtense` and `mod/autoupdate` from their `master` branches. Develop changes in those upstream repositories and let the packaging workflow fetch them; do not commit local snapshots into OGSpy. For other modules, verify their current packaging and distribution policy before assuming they are included in an OGSpy release.

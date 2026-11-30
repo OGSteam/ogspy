@@ -22,7 +22,7 @@ class Combat_Report_Model  extends Model_Abstract
         $direction = $sort2 === 0 ? 'DESC' : 'ASC';
 
         return match ($sort) {
-            1 => "astro.galaxy $direction, astro.system $direction, astro.row $direction",
+            1 => "position.galaxy $direction, position.system $direction, position.row $direction",
             3 => "total_gain $direction, rc.dateRC DESC",
             4 => "total_losses $direction, rc.dateRC DESC",
             5 => "total_debris $direction, rc.dateRC DESC",
@@ -36,13 +36,13 @@ class Combat_Report_Model  extends Model_Abstract
         $clauses = [];
 
         if (!empty($filters['galaxy']) && is_numeric($filters['galaxy'])) {
-            $clauses[] = "astro.galaxy = " . (int)$filters['galaxy'];
+            $clauses[] = "position.galaxy = " . (int)$filters['galaxy'];
         }
         if (!empty($filters['system']) && is_numeric($filters['system'])) {
-            $clauses[] = "astro.system = " . (int)$filters['system'];
+            $clauses[] = "position.system = " . (int)$filters['system'];
         }
         if (!empty($filters['row']) && is_numeric($filters['row'])) {
-            $clauses[] = "astro.row = " . (int)$filters['row'];
+            $clauses[] = "position.row = " . (int)$filters['row'];
         }
 
         if (!empty($filters['date_from']) && is_numeric($filters['date_from'])) {
@@ -94,7 +94,7 @@ class Combat_Report_Model  extends Model_Abstract
             return [];
         }
 
-        $request = "SELECT rc.id_rc, astro.galaxy, astro.system, astro.row, rc.dateRC, rc.nb_rounds,";
+        $request = "SELECT rc.id_rc, position.galaxy, position.system, position.row, rc.dateRC, rc.nb_rounds,";
         $request .= " rc.pertes_A, rc.pertes_D, rc.gain_M, rc.gain_C, rc.gain_D, rc.debris_M, rc.debris_C,";
         $request .= " CASE WHEN rc.gain_M >= 0 AND rc.gain_C >= 0 AND rc.gain_D >= 0";
         $request .= " THEN rc.gain_M + rc.gain_C + rc.gain_D ELSE -1 END AS total_gain,";
@@ -103,6 +103,7 @@ class Combat_Report_Model  extends Model_Abstract
         $request .= " THEN rc.debris_M + rc.debris_C ELSE -1 END AS total_debris";
         $request .= " FROM " . TABLE_PARSEDRC . " rc";
         $request .= " INNER JOIN " . TABLE_USER_BUILDING . " astro ON rc.astro_object_id = astro.id";
+        $request .= " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.id = astro.position_id";
         $request .= " WHERE astro.player_id = " . $player_id;
 
         foreach (self::get_empire_report_filter_clauses($filters) as $clause) {
@@ -135,9 +136,10 @@ class Combat_Report_Model  extends Model_Abstract
         $request = "SELECT COUNT(rc.id_rc) as rc_count
                 FROM " . TABLE_PARSEDRC . " rc
                 INNER JOIN " . TABLE_USER_BUILDING . " astro ON rc.astro_object_id = astro.id
-                WHERE astro.galaxy = " . $galaxy . "
-                AND astro.system = " . $system . "
-                AND astro.row = " . $row;
+                INNER JOIN " . TABLE_GAME_POSITION . " position ON position.id = astro.position_id
+                WHERE position.galaxy = " . $galaxy . "
+                AND position.system = " . $system . "
+                AND position.row = " . $row;
 
         $result = $this->db->sql_query($request);
         $data = $this->db->sql_fetch_assoc($result);
@@ -160,9 +162,10 @@ class Combat_Report_Model  extends Model_Abstract
         $request = "SELECT rc.id_rc
                 FROM " . TABLE_PARSEDRC . " rc
                 INNER JOIN " . TABLE_USER_BUILDING . " astro ON rc.astro_object_id = astro.id
-                WHERE astro.galaxy = " . $galaxy . "
-                AND astro.system = " . $system . "
-                AND astro.row = " . $row . "
+                INNER JOIN " . TABLE_GAME_POSITION . " position ON position.id = astro.position_id
+                WHERE position.galaxy = " . $galaxy . "
+                AND position.system = " . $system . "
+                AND position.row = " . $row . "
                 ORDER BY rc.dateRC DESC";
 
         $result = $this->db->sql_query($request);

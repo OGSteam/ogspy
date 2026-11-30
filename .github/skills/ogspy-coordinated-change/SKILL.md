@@ -1,0 +1,11 @@
+---
+name: ogspy-coordinated-change
+description: Coordinate OGSpy schema, query, and mod changes (especially Xtense); verify the actual local integration instance, migration behavior, and SonarCloud gates before merging dependent PRs.
+---
+
+# Coordinate an OGSpy change
+
+1. **Separate the dependencies.** Check the root and nested mod Git status. For a coordinated refactor, split the work into schema/migration, OGSpy queries, then mod queries or imports. Link the PRs and record their bases and merge order. Confirm whether existing data must be preserved, reset, or left untouched; do not infer a data migration from a schema change. See the [mod workflow](../../../docs/development/mod-workflow.md).
+2. **Validate before switching the test site.** Use focused PHPUnit tests and a disposable MariaDB database for integration tests. Check fresh-install and upgraded schema parity when the schema changes. Before an authorized upgrade on the user's instance, verify the bind mount and the served OGSpy/mod revisions, run `php install/upgrade_cli.php check`, and inspect the pending migration. Recheck afterward and verify the affected import or display using a real observation without exposing credentials or player data. If a collection feature spans the browser extension, the Xtense module, and OGSpy, confirm compatible revisions at all three layers before diagnosing missing data.
+3. **Check the actual UI behavior.** Compare the same coordinates across views that share a table renderer; check the row data, column alignment, tooltip keys, and legend. Preserve the distinction between missing and zero values. For charts, check empty, single-observation, and multi-observation states; distinguish a JavaScript behavior test from a visual browser check.
+4. **Publish and verify in order.** Stage only task files and leave local editor settings and generated config untouched. Use the PR template and report exact checks and results. After pushing, match the Sonar workflow run to the current head SHA, then check the PR's actual Quality Gate. A successful scan job is not a passing gate. Inspect the reported rule or changed-line metrics, fix the cause without weakening coverage or quality thresholds, and verify the gate again before merging authorized dependent PRs.

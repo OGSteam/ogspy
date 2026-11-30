@@ -60,6 +60,7 @@ OGSpy is a PHP-based web application for managing and analyzing data from the OG
   - Use Docker (`.docker/`, `.docker-dev/`) or DevContainer (`.devcontainer/`) for consistent PHP/MariaDB environments.
   - Start with `docker.exe compose -f docker-compose.yml -p my-ogspy up -d` (see `.docker/README.md`).
   - Access app at `http://127.0.0.1:16005/` (default user/pass: ogsteam/ogsteam).
+  - If the user designates an existing test instance (for example, port 8080), verify its bind mount and the OGSpy and mod revisions it actually serves. Do not substitute a second web instance without agreement; use an isolated disposable database for automated integration tests.
 - **Installation & Upgrades**:
   - Use web installer (`install/index.php`) or CLI (`install/upgrade_cli.php`).
   - Database migrations are managed automatically; new migrations go in `install/migrations/`.
@@ -74,8 +75,11 @@ OGSpy is a PHP-based web application for managing and analyzing data from the OG
   - Xdebug enabled in dev containers. Logs in `logs/`.
 - **CI/CD**:
   - GitHub Actions workflows in `.github/workflows/` (release.yml, sonarcloud.yml).
+  - Check the SonarCloud **Quality Gate for the current PR head**, not just the GitHub Actions job. A push to a feature branch without an open PR does not trigger the current Sonar workflow. Use the PR template, and distinguish pending analysis from a failed gate.
   - Automated releases on develop/master branches with semantic versioning.
   - Use Conventional Commits for all commit messages (for example, `feat:`, `fix:`, `docs:`, and `chore:`). Use Commitizen via `npm run commit` when an interactive prompt is helpful.
+
+For changes spanning schema, OGSpy queries, and a mod, follow the [OGSpy coordinated-change skill](skills/ogspy-coordinated-change/SKILL.md).
 
 ### Release Packaging and Dependencies
 - Keep release assembly in the `package` job and GitHub release publication in a dependent `publish` job. Pass the finished ZIP between jobs as a workflow artifact.

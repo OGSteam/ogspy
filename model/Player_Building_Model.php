@@ -26,15 +26,16 @@ class Player_Building_Model  extends Model_Abstract
     * @return array Associative array: key = coordinates, value = planet identifier.
      */
 
-    public function get_planet_list($user_id)
+    public function get_planet_list($player_id)
     {
-        $user_id = (int)$user_id;
+        $player_id = (int)$player_id;
         $planet_position = [];
 
-        $request = "SELECT `planet_id`, `coordinates`";
-        $request .= " FROM " . TABLE_USER_BUILDING;
-        $request .= " WHERE `user_id` = " . $user_id;
-        $request .= " ORDER BY `planet_id`";
+        $request = "SELECT object.`id`, CONCAT(position.`galaxy`, ':', position.`system`, ':', position.`row`) AS coordinates";
+        $request .= " FROM " . TABLE_USER_BUILDING . " object";
+        $request .= " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`";
+        $request .= " WHERE object.`player_id` = " . $player_id . " AND object.`type` = 'planet'";
+        $request .= " ORDER BY object.`id`";
         $result =  $this->db->sql_query($request);
         while (($row = $this->db->sql_fetch_row($result)) !== false && $row !== null) {
             [$planet_id, $coordinates] = $row;
@@ -52,11 +53,12 @@ class Player_Building_Model  extends Model_Abstract
     {
         $moon_position = [];
         // les lunes
-        $request = "SELECT `id`, `coordinates`";
-        $request .= " FROM " . TABLE_USER_BUILDING;
-        $request .= " WHERE `player_id` = " . $player_id;
-        $request .= " AND `type` = 'moon'";
-        $request .= " ORDER BY `id`";
+        $request = "SELECT object.`id`, CONCAT(position.`galaxy`, ':', position.`system`, ':', position.`row`) AS coordinates";
+        $request .= " FROM " . TABLE_USER_BUILDING . " object";
+        $request .= " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`";
+        $request .= " WHERE object.`player_id` = " . (int)$player_id;
+        $request .= " AND object.`type` = 'moon'";
+        $request .= " ORDER BY object.`id`";
         $result =  $this->db->sql_query($request);
         while (($row = $this->db->sql_fetch_row($result)) !== false && $row !== null) {
             [$planet_id, $coordinates] = $row;
@@ -147,7 +149,7 @@ class Player_Building_Model  extends Model_Abstract
      */
     public function get_all_booster()
     {
-        $request = "SELECT `user_id`, `planet_id`, `boosters` FROM " . TABLE_USER_BUILDING;
+        $request = "SELECT `player_id`, `id`, `boosters` FROM " . TABLE_USER_BUILDING;
         $result = $this->db->sql_query($request);
 
         $Boosters = array();
@@ -177,8 +179,8 @@ class Player_Building_Model  extends Model_Abstract
         $boosters = $this->db->sql_escape_string($boosters);
 
         $requests = "UPDATE " . TABLE_USER_BUILDING . " SET `boosters` = '" . $boosters . "' " .
-            " WHERE `user_id` = " . $user_id .
-            " AND `planet_id` = " . $planet_id;
+            " WHERE `player_id` = " . $user_id .
+            " AND `id` = " . $planet_id;
 
         return $this->db->sql_query($requests);
     }
@@ -207,12 +209,15 @@ class Player_Building_Model  extends Model_Abstract
     {
         $player_id = (int)$player_id;
 
-        $tElemList = array("id", "type", "name", "galaxy", "system","row",  "fields", "boosters", "temperature_min", "temperature_max", "Sat", "Sat_percentage", "FOR", "FOR_percentage", "M", "M_percentage", "C", "C_percentage", "D", "D_percentage", "CES", "CES_percentage", "CEF", "CEF_percentage", "UdR", "UdN", "CSp", "HM", "HC", "HD", "Lab", "Ter", "Silo", "Dock", "Scanner", "BaLu", "Pha", "PoSa", "DdR");
+        $tElemList = array("id", "type", "name", "galaxy", "system", "row", "fields", "boosters", "temperature_min", "temperature_max", "Sat", "Sat_percentage", "FOR", "FOR_percentage", "M", "M_percentage", "C", "C_percentage", "D", "D_percentage", "CES", "CES_percentage", "CEF", "CEF_percentage", "UdR", "UdN", "CSp", "HM", "HC", "HD", "Lab", "Ter", "Silo", "Dock", "Scanner", "BaLu", "Pha", "PoSa", "DdR");
 
-        $request = "SELECT `" . implode("`, `", $tElemList) . "` ";
-        $request .= " FROM " . TABLE_USER_BUILDING;
-        $request .= " WHERE `player_id` = " . $player_id;
-        $request .= " ORDER BY `id`";
+        $objectFields = array_values(array_diff($tElemList, ["galaxy", "system", "row"]));
+        $request = "SELECT object.`" . implode("`, object.`", $objectFields) . "`,";
+        $request .= " position.`galaxy`, position.`system`, position.`row`";
+        $request .= " FROM " . TABLE_USER_BUILDING . " object";
+        $request .= " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`";
+        $request .= " WHERE object.`player_id` = " . $player_id;
+        $request .= " ORDER BY object.`id`";
         $result =  $this->db->sql_query($request);
 
         $tbuilding = array();
@@ -242,7 +247,10 @@ class Player_Building_Model  extends Model_Abstract
      */
     public function get_building_by_silo(int $silo_level)
     {
-        $query =  "SELECT `id`, `player_id`, `galaxy`, `system`, `row`, `Silo` FROM " . TABLE_USER_BUILDING . " WHERE `Silo` >= $silo_level ";
+        $query = "SELECT object.`id`, object.`player_id`, position.`galaxy`, position.`system`, position.`row`, object.`Silo`"
+            . " FROM " . TABLE_USER_BUILDING . " object"
+            . " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`"
+            . " WHERE object.`Silo` >= $silo_level ";
         $result =  $this->db->sql_query($query);
 
         $tbuilding = array();
@@ -254,13 +262,31 @@ class Player_Building_Model  extends Model_Abstract
     }
 
     /**
-    * Deletes an asteroid associated with a specific user.
+     * Returns the owned object and its moon, if the selected object is a planet.
+     * The IDs are internal, not OGame IDs.
+     */
+    public function get_owned_object_ids_for_removal(int $playerId, int $objectId): array
+    {
+        $request = "SELECT object.`id`, moon.`id` FROM " . TABLE_USER_BUILDING . " object"
+            . " LEFT JOIN " . TABLE_USER_BUILDING . " moon ON moon.`position_id` = object.`position_id`"
+            . " AND object.`type` = 'planet' AND moon.`type` = 'moon' AND moon.`player_id` = object.`player_id`"
+            . " WHERE object.`id` = " . $objectId . " AND object.`player_id` = " . $playerId;
+        $objects = $this->db->sql_fetch_row($this->db->sql_query($request));
+        if (!$objects) {
+            return [];
+        }
+
+        return $objects[1] === null ? [(int)$objects[0]] : [(int)$objects[0], (int)$objects[1]];
+    }
+
+    /**
+    * Deletes a space object associated with a specific player.
      *
     * This method deletes the record of a specific asteroid
     * for a given user from the `TABLE_USER_BUILDING` table.
      *
-    * @param int $user_id User identifier associated with the asteroid.
-    * @param int $aster_id Asteroid identifier to delete.
+    * @param int $user_id Player identifier associated with the object.
+    * @param int $aster_id Internal identifier of the object to delete.
     * @return void This method does not return a value.
      */
     public function delete_user_aster($user_id, $aster_id)
@@ -268,7 +294,7 @@ class Player_Building_Model  extends Model_Abstract
         $user_id = (int)$user_id;
         $aster_id = (int)$aster_id;
 
-        $request = "DELETE FROM " . TABLE_USER_BUILDING . " WHERE `user_id` = " . $user_id . " AND `planet_id` = " . intval($aster_id);
+        $request = "DELETE FROM " . TABLE_USER_BUILDING . " WHERE `player_id` = " . $user_id . " AND `id` = " . $aster_id;
         $this->db->sql_query($request);
     }
 }
