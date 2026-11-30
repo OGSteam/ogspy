@@ -30,6 +30,32 @@ class GalaxyDisplayTest extends TestCase
         $this->assertStringNotContainsString('ogame-icon-moon', $html);
     }
 
+    public function testDisplaysDebrisOnAnEmptySlotWithoutInventingDeuterium(): void
+    {
+        global $lang;
+        $lang = ['GAME_RES_METAL' => 'Metal', 'GAME_RES_CRYSTAL' => 'Crystal', 'GAME_RES_DEUT' => 'Deuterium'];
+        $slot = $this->planetRow(false);
+        $slot['planet_name'] = '';
+        $html = displayGalaxyTabletbodytr($slot, true, [
+            'metal' => '9007199254740993', 'crystal' => 0, 'deuterium' => null, 'observed_at' => 1700000000,
+        ]);
+        $this->assertStringContainsString('Metal: 9 007 199 254 740 993<br>Crystal: 0', $html);
+        $this->assertStringNotContainsString(' empty"', $html);
+        $this->assertStringNotContainsString('Deuterium', $html);
+        $this->assertStringContainsString('<time datetime="' . date(DATE_ATOM, 1700000000) . '">', $html);
+        $this->assertSame(11, substr_count(displayGalaxyTabletbodytr($slot, false), '<td'));
+    }
+
+    public function testDistinguishesUnobservedAndEmptyDebrisFromDeuteriumOnly(): void
+    {
+        global $lang;
+        $lang = ['GAME_RES_METAL' => 'Metal', 'GAME_RES_CRYSTAL' => 'Crystal', 'GAME_RES_DEUT' => 'Deuterium'];
+        $empty = ['metal' => 0, 'crystal' => 0, 'deuterium' => 0, 'observed_at' => 1700000000];
+        $this->assertStringNotContainsString('<time', displayGalaxyDebrisCell(null));
+        $this->assertStringContainsString('&mdash;<br><time', displayGalaxyDebrisCell($empty));
+        $this->assertStringContainsString('Deuterium: 500', displayGalaxyDebrisCell(['deuterium' => 500] + $empty));
+    }
+
     private function planetRow(bool $hasMoon): array
     {
         return [

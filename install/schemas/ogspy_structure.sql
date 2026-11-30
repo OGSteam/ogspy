@@ -26,6 +26,7 @@ DROP TABLE IF EXISTS
     `ogspy_game_universe`,
     `ogspy_game_astro_object`,
     `ogspy_game_position`,
+    `ogspy_game_debris_field`,
     `ogspy_game_lifeform_building`,
     `ogspy_game_lifeform_research`,
     `ogspy_game_lifeform_resource_history`,
@@ -308,6 +309,22 @@ CREATE TABLE `ogspy_game_position`
     UNIQUE KEY `coordinates` (`galaxy`, `system`, `row`)
 ) DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_bin;
+
+--
+-- Structure de la table `ogspy_game_debris_field`
+--
+CREATE TABLE `ogspy_game_debris_field`
+(
+    `galaxy`           SMALLINT UNSIGNED NOT NULL,
+    `system`           SMALLINT UNSIGNED NOT NULL,
+    `position`         TINYINT UNSIGNED  NOT NULL,
+    `metal`            BIGINT UNSIGNED   NOT NULL,
+    `crystal`          BIGINT UNSIGNED   NOT NULL,
+    `deuterium`        BIGINT UNSIGNED   NULL,
+    `observed_at`      INT UNSIGNED      NOT NULL,
+    `observer_user_id` INT               NOT NULL,
+    PRIMARY KEY (`galaxy`, `system`, `position`)
+) ENGINE = InnoDB;
 
 --
 -- Structure de la table `ogspy_game_astro_object`

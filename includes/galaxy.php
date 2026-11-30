@@ -117,6 +117,7 @@ function galaxy_check_auth($action)
  *
  * @return array Returns an array containing:
  *               - "population": Filtered population data for the specified system.
+ *               - "debris": Latest debris observations indexed by position.
  *               - "galaxy": The resolved galaxy number.
  *               - "system": The resolved system number.
  * @global array $server_config Server configuration containing galaxy and system limits.
@@ -157,7 +158,8 @@ function galaxy_show()
     $Universe_Model = new AstroObject_Model();
     $population = $Universe_Model->get_system($pub_galaxy, $pub_system, $pub_system);
     $population = filter_system($population[$pub_system]);
-    return array("population" => $population, "galaxy" => $pub_galaxy, "system" => $pub_system);
+    return array("population" => $population, "galaxy" => $pub_galaxy, "system" => $pub_system,
+        "debris" => $Universe_Model->getDebrisFields($pub_galaxy, $pub_system));
 }
 
 /**
@@ -1969,7 +1971,7 @@ function displayGalaxyAllyTooltip($allyid)
     return $tooltip;
 }
 
-function displayGalaxyTablethead()
+function displayGalaxyTablethead(bool $showDebris = false)
 {
     global $lang;
     global $link_order_coordinates, $link_order_ally, $link_order_player;
@@ -2016,6 +2018,9 @@ function displayGalaxyTablethead()
 
     // Colonne Mises à jour
     $html .= '<th>' . $lang['GALAXY_UPDATES'] . '</th>';
+    if ($showDebris) {
+        $html .= '<th>' . ($lang['GALAXY_DEBRIS'] ?? 'Debris field') . '</th>';
+    }
 
     $html .= '</tr>';
 
@@ -2036,10 +2041,11 @@ function displayGalaxyTablethead()
  *                        - 'system' : Number of the système.
  *                        - 'hided' : Booléen indiquant si la ligne est masquée.
  * @param bool $isGalaxy Indicates whether data concerns a galaxy (true) or another context (false).
+ * @param array|null $debris Latest observation, or null if unobserved.
  *
  * @return string Returns an HTML string representing a table row.
  */
-function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
+function displayGalaxyTabletbodytr($populate, $isGalaxy = true, ?array $debris = null)
 {
     global $lang;
     $ToolTip_Helper = new ToolTip_Helper();
@@ -2080,7 +2086,7 @@ function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
 
     $classishided = $v["hided"] ? "tr-ishided" : "";
     $classisallied = $v["allied"] ? "tr-isallied" : "";
-    $empytag = $v["planet_name"] == "" ? "empty" : "";
+    $empytag = $v["planet_name"] == "" && (!$isGalaxy || $debris === null) ? "empty" : "";
 
     $states = !empty($v["status"]) ? str_split($v["status"]) : [];
 
@@ -2118,8 +2124,28 @@ function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
         '<td class="tdcontent og-galaxy-tdtimestamp">' .
         '<span class="og-galaxy-timestamp">' . (intval($v["last_update"]) != 0 ? date("d F o G:i", $v["last_update"]) : '&nbsp;') . '</span>' .
         '<span class="og-galaxy-poster">- ' . $v["last_update_user_name"] . '</span>' .
-        '</td>' .
-        '</tr>';
+        '</td>';
 
-    return $content;
+    return $content . ($isGalaxy ? displayGalaxyDebrisCell($debris) : '') . '</tr>';
+}
+
+function displayGalaxyDebrisCell(?array $debris): string
+{
+    global $lang;
+    if ($debris === null) {
+        return '<td class="tdcontent"></td>';
+    }
+
+    $resources = ['metal' => 'GAME_RES_METAL', 'crystal' => 'GAME_RES_CRYSTAL', 'deuterium' => 'GAME_RES_DEUT'];
+    $amounts = [];
+    if ($debris['metal'] > 0 || $debris['crystal'] > 0 || ($debris['deuterium'] ?? 0) > 0) {
+        foreach ($resources as $resource => $label) {
+            if ($debris[$resource] !== null) {
+                $amounts[] = $lang[$label] . ': ' . preg_replace('/\B(?=(?:\d{3})+$)/', ' ', (string)$debris[$resource]);
+            }
+        }
+    }
+    $observedAt = (int)$debris['observed_at'];
+    return '<td class="tdcontent">' . ($amounts === [] ? '&mdash;' : implode('<br>', $amounts))
+        . '<br><time datetime="' . date(DATE_ATOM, $observedAt) . '">' . date('Y-m-d H:i', $observedAt) . '</time></td>';
 }

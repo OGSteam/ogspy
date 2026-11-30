@@ -149,6 +149,11 @@ final class AstroObjectQueriesIntegrationTest extends TestCase
     public function testResizeAndResetRemovePositionsAndTheirObjects(): void
     {
         $objects = new AstroObject_Model();
+        $this->db->sql_query('INSERT INTO ogspy_game_debris_field VALUES (2, 8, 16, 100, 50, NULL, 200, 90), (2, 9, 16, 200, 50, 0, 200, 90), (3, 8, 16, 300, 50, 0, 200, 90)');
+        $debris = $objects->getDebrisFields(2, 8);
+        self::assertSame([16], array_keys($debris));
+        self::assertSame(100, (int)$debris[16]['metal']);
+        self::assertNull($debris[16]['deuterium']);
         $objects->resize_universe(2, 8);
         $positions = $this->db->sql_query('SELECT id FROM ogspy_game_position');
         self::assertSame(1, $this->db->sql_numrows($positions));
@@ -156,8 +161,12 @@ final class AstroObjectQueriesIntegrationTest extends TestCase
         self::assertEquals([101, 207], array_keys((new Player_Building_Model())->select_player_building_list(31)));
         self::assertNull($objects->get_planetId_by_coordinates(2, 9, 6));
         self::assertNull($objects->get_planetId_by_coordinates(3, 8, 4));
+        self::assertSame($debris, $objects->getDebrisFields(2, 8));
+        self::assertSame([], $objects->getDebrisFields(2, 9));
+        self::assertSame([], $objects->getDebrisFields(3, 8));
         (new DBUtils_Model())->truncate_game_data();
         self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_position'))[0]);
         self::assertSame([], (new Player_Building_Model())->select_player_building_list(31));
+        self::assertSame([], $objects->getDebrisFields(2, 8));
     }
 }

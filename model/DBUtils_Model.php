@@ -86,6 +86,7 @@ class DBUtils_Model extends Model_Abstract
             TABLE_GAME_LIFEFORM_RESOURCE_HISTORY,
             TABLE_USER_BUILDING,
             TABLE_GAME_POSITION,
+            TABLE_GAME_DEBRIS_FIELD,
             TABLE_USER_FAVORITE,
             TABLE_USER_SPY,
             TABLE_USER_TECHNOLOGY,

@@ -325,4 +325,22 @@ class Migration_99999999001_RollbackFailTest {
         }
         $this->assertSame(0, (int)self::$db->sql_fetch_row(self::$db->sql_query('SELECT COUNT(*) FROM ogspy_game_spy'))[0]);
     }
+
+    public function testDebrisUpgradeMatchesFreshInstallationAndCanBeRolledBack(): void
+    {
+        $migrations = self::$migrationManager->getAvailableMigrations();
+        if (!$this->isMigrationRecorded('00000000000')) {
+            $this->assertTrue(self::$migrationManager->runMigration($migrations['00000000000']));
+        }
+        $showTable = 'SHOW CREATE TABLE ogspy_game_debris_field';
+        $freshSchema = self::$db->sql_fetch_row(self::$db->sql_query($showTable))[1];
+        self::$db->sql_query('DROP TABLE ogspy_game_debris_field');
+        $version = '20261130001';
+        $this->assertTrue(self::$migrationManager->runMigration($migrations[$version]));
+        $this->assertSame($freshSchema, self::$db->sql_fetch_row(self::$db->sql_query($showTable))[1]);
+        $this->assertTrue(self::$migrationManager->rollbackMigration($version));
+        $result = self::$db->sql_query("SHOW TABLES LIKE 'ogspy_game_debris_field'");
+        $this->assertSame(0, self::$db->sql_numrows($result));
+        self::$db->sql_query($freshSchema);
+    }
 }

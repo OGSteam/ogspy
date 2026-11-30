@@ -40,6 +40,9 @@ if (!defined("INSTALL_IN_PROGRESS")) {
         // Tables Player
     if (!defined("TABLE_UNIVERSE")) define("TABLE_UNIVERSE", $table_prefix . "game_universe");
     if (!defined("TABLE_GAME_POSITION")) define("TABLE_GAME_POSITION", $table_prefix . "game_position");
+    if (!defined('TABLE_GAME_DEBRIS_FIELD')) {
+        define('TABLE_GAME_DEBRIS_FIELD', $table_prefix . 'game_debris_field');
+    }
     if (!defined("TABLE_USER_BUILDING")) define("TABLE_USER_BUILDING", $table_prefix . "game_astro_object");
     if (!defined("TABLE_GAME_LIFEFORM_BUILDING")) define("TABLE_GAME_LIFEFORM_BUILDING", $table_prefix . "game_lifeform_building"); // NOSONAR - follows the guarded legacy constant declarations in this block
     if (!defined("TABLE_GAME_LIFEFORM_RESEARCH")) define("TABLE_GAME_LIFEFORM_RESEARCH", $table_prefix . "game_lifeform_research"); // NOSONAR - follows the guarded legacy constant declarations in this block

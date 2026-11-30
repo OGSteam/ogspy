@@ -38,6 +38,7 @@ class AstroObject_Model extends Model_Abstract
             . " WHERE `galaxy` > $newGalaxy OR `system` > $newSystem";
         $this->db->sql_query("DELETE FROM " . TABLE_USER_BUILDING . " WHERE `position_id` IN ($positionFilter)");
         $this->db->sql_query("DELETE FROM " . TABLE_GAME_POSITION . " WHERE `galaxy` > $newGalaxy OR `system` > $newSystem");
+        $this->db->sql_query("DELETE FROM " . TABLE_GAME_DEBRIS_FIELD . " WHERE `galaxy` > $newGalaxy OR `system` > $newSystem");
     }
 
     /**
@@ -173,6 +174,17 @@ class AstroObject_Model extends Model_Abstract
             }
         }
         return $population;
+    }
+
+    public function getDebrisFields(int $galaxy, int $system): array
+    {
+        $result = $this->db->sql_query('SELECT `position`, `metal`, `crystal`, `deuterium`, `observed_at` FROM '
+            . TABLE_GAME_DEBRIS_FIELD . ' WHERE `galaxy` = ' . $galaxy . ' AND `system` = ' . $system);
+        $fields = [];
+        while ($field = $this->db->sql_fetch_assoc($result)) {
+            $fields[$field['position']] = $field;
+        }
+        return $fields;
     }
 
     /**
