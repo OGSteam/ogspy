@@ -1,6 +1,8 @@
 <?php
 
 use Ogsteam\Ogspy\Helper\ToolTip_Helper;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 if (!defined('IN_SPYOGAME')) {
@@ -90,11 +92,13 @@ class GalaxyDisplayTest extends TestCase
         }
     }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testGalaxyLegendShowsTheLocalizedDebrisIcon(): void
     {
         global $lang;
         $lang = [];
-        require dirname(__DIR__, 2) . '/lang/fr/lang_galaxy.php';
+        require_once dirname(__DIR__, 2) . '/lang/fr/lang_galaxy.php';
 
         $legend = html_entity_decode(displayGalaxyLegend(), ENT_QUOTES, 'UTF-8');
         $this->assertMatchesRegularExpression(
