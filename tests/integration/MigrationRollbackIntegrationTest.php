@@ -300,4 +300,29 @@ class Migration_99999999001_RollbackFailTest {
             self::$db->sql_query("DELETE FROM `ogspy_migrations` WHERE migration = '99999999001'");
         }
     }
+
+    public function testAstroObjectResetMatchesFreshInstallation(): void
+    {
+        $migrations = self::$migrationManager->getAvailableMigrations();
+        if (!$this->isMigrationRecorded('00000000000')) {
+            $this->assertTrue(self::$migrationManager->runMigration($migrations['00000000000']));
+        }
+        $freshSchema = [];
+        foreach (['ogspy_game_position', 'ogspy_game_astro_object'] as $table) {
+            $freshSchema[$table] = self::$db->sql_fetch_row(self::$db->sql_query("SHOW CREATE TABLE `{$table}`"))[1];
+        }
+
+        self::$db->sql_query('DROP TABLE ogspy_game_position, ogspy_game_astro_object');
+        self::$db->sql_query('CREATE TABLE ogspy_game_astro_object (id INT PRIMARY KEY, galaxy INT, system INT, `row` INT)');
+        self::$db->sql_query('INSERT INTO ogspy_game_astro_object VALUES (9001, 1, 2, 3)');
+        self::$db->sql_query('INSERT INTO ogspy_game_spy (astro_object_id, sender_id) VALUES (9001, 1)');
+
+        $this->assertTrue(self::$migrationManager->runMigration($migrations['20261127001']));
+        $this->assertTrue($this->isMigrationRecorded('20261127001'));
+        foreach ($freshSchema as $table => $definition) {
+            $this->assertSame($definition, self::$db->sql_fetch_row(self::$db->sql_query("SHOW CREATE TABLE `{$table}`"))[1]);
+            $this->assertSame(0, (int)self::$db->sql_fetch_row(self::$db->sql_query("SELECT COUNT(*) FROM `{$table}`"))[0]);
+        }
+        $this->assertSame(0, (int)self::$db->sql_fetch_row(self::$db->sql_query('SELECT COUNT(*) FROM ogspy_game_spy'))[0]);
+    }
 }
