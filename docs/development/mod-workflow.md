@@ -39,6 +39,8 @@ Use the ignored `mod/<name>` directory to test a module with a local OGSpy check
 
 If a change also requires an OGSpy core/API change, keep the core and module changes in their respective repositories and PRs. Link the related PRs and state the order required for deployment.
 
+Mods that read, write, move, or delete planets, moons, or other spatial objects must follow the [astro object contract](astro-object-contract.md). In particular, stored relations use OGSpy internal IDs, coordinates belong to `game_position`, and object removal must use the core cleanup operation.
+
 When testing Xtense debris imports, first apply OGSpy migration `20261130001`. Xtense stores one observation per galaxy, system, and position, including position 16. Only complete snapshots (debris data for all 16 positions) replace the stored observations. An explicit zero clears a resource; a missing deuterium amount remains unknown.
 
 In the Galaxy view and for matching positions in Search, only positions with resources show a debris icon. Hover over it to see the recorded amounts and observation time. Debris does not affect which positions match a search.
