@@ -52,8 +52,13 @@ class AstroObject_Model extends Model_Abstract
      *
      * @param int[] $astroObjectIds
      * @param bool $manageTransaction Set to false when the caller already owns the transaction.
+     * @param bool $cleanupEmptyPositions Set to false when positions are reused in the same transaction.
      */
-    public function delete_objects(array $astroObjectIds, bool $manageTransaction = true): void
+    public function delete_objects(
+        array $astroObjectIds,
+        bool $manageTransaction = true,
+        bool $cleanupEmptyPositions = true
+    ): void
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $astroObjectIds), static fn (int $id): bool => $id > 0)));
         if ($ids === []) {
@@ -106,7 +111,7 @@ class AstroObject_Model extends Model_Abstract
             $this->db->sql_query("DELETE FROM " . TABLE_ROUND_ATTACK . " WHERE `astro_object_id` IN ($idList)");
             $this->db->sql_query("DELETE FROM " . TABLE_ROUND_DEFENSE . " WHERE `astro_object_id` IN ($idList)");
             $this->db->sql_query("DELETE FROM " . TABLE_USER_BUILDING . " WHERE `id` IN ($idList)");
-            if ($positionIds !== []) {
+            if ($cleanupEmptyPositions && $positionIds !== []) {
                 $positionIdList = implode(',', $positionIds);
                 $this->db->sql_query(
                     "DELETE position FROM " . TABLE_GAME_POSITION . " position"
