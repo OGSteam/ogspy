@@ -11,4 +11,4 @@
  */
 
 $ogspy_version = "4.1.0-dev";
-$database_version = "20261130001";
+$database_version = "20261202001";

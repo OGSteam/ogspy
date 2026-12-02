@@ -124,7 +124,9 @@ class Player_Building_Model  extends Model_Abstract
      */
     public function get_all_booster_player(int $player_id)
     {
-        $request = "SELECT `player_id`, `id`, `boosters` FROM " . TABLE_USER_BUILDING . " WHERE `player_id`=" . $player_id;
+        $request = "SELECT object.`player_id`, object.`id`, building.`boosters` FROM " . TABLE_USER_BUILDING . " object"
+            . " INNER JOIN " . TABLE_GAME_ASTRO_OBJECT_BUILDING . " building ON building.`astro_object_id` = object.`id`"
+            . " WHERE object.`player_id`=" . $player_id;
         $result = $this->db->sql_query($request);
 
         $playerBoosters = array();
@@ -149,7 +151,8 @@ class Player_Building_Model  extends Model_Abstract
      */
     public function get_all_booster()
     {
-        $request = "SELECT `player_id`, `id`, `boosters` FROM " . TABLE_USER_BUILDING;
+        $request = "SELECT object.`player_id`, object.`id`, building.`boosters` FROM " . TABLE_USER_BUILDING . " object"
+            . " INNER JOIN " . TABLE_GAME_ASTRO_OBJECT_BUILDING . " building ON building.`astro_object_id` = object.`id`";
         $result = $this->db->sql_query($request);
 
         $Boosters = array();
@@ -178,9 +181,11 @@ class Player_Building_Model  extends Model_Abstract
         $planet_id = (int)$planet_id;
         $boosters = $this->db->sql_escape_string($boosters);
 
-        $requests = "UPDATE " . TABLE_USER_BUILDING . " SET `boosters` = '" . $boosters . "' " .
-            " WHERE `player_id` = " . $user_id .
-            " AND `id` = " . $planet_id;
+        $requests = "UPDATE " . TABLE_GAME_ASTRO_OBJECT_BUILDING . " building"
+            . " INNER JOIN " . TABLE_USER_BUILDING . " object ON object.`id` = building.`astro_object_id`"
+            . " SET building.`boosters` = '" . $boosters . "'"
+            . " WHERE object.`player_id` = " . $user_id
+            . " AND object.`id` = " . $planet_id;
 
         return $this->db->sql_query($requests);
     }
@@ -211,11 +216,14 @@ class Player_Building_Model  extends Model_Abstract
 
         $tElemList = array("id", "type", "name", "galaxy", "system", "row", "fields", "boosters", "temperature_min", "temperature_max", "Sat", "Sat_percentage", "FOR", "FOR_percentage", "M", "M_percentage", "C", "C_percentage", "D", "D_percentage", "CES", "CES_percentage", "CEF", "CEF_percentage", "UdR", "UdN", "CSp", "HM", "HC", "HD", "Lab", "Ter", "Silo", "Dock", "Scanner", "BaLu", "Pha", "PoSa", "DdR");
 
-        $objectFields = array_values(array_diff($tElemList, ["galaxy", "system", "row"]));
+        $objectFields = ["id", "type", "name"];
+        $buildingFields = array_values(array_diff($tElemList, ["id", "type", "name", "galaxy", "system", "row"]));
         $request = "SELECT object.`" . implode("`, object.`", $objectFields) . "`,";
+        $request .= " building.`" . implode("`, building.`", $buildingFields) . "`,";
         $request .= " position.`galaxy`, position.`system`, position.`row`";
         $request .= " FROM " . TABLE_USER_BUILDING . " object";
         $request .= " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`";
+        $request .= " INNER JOIN " . TABLE_GAME_ASTRO_OBJECT_BUILDING . " building ON building.`astro_object_id` = object.`id`";
         $request .= " WHERE object.`player_id` = " . $player_id;
         $request .= " ORDER BY object.`id`";
         $result =  $this->db->sql_query($request);
@@ -247,10 +255,11 @@ class Player_Building_Model  extends Model_Abstract
      */
     public function get_building_by_silo(int $silo_level)
     {
-        $query = "SELECT object.`id`, object.`player_id`, position.`galaxy`, position.`system`, position.`row`, object.`Silo`"
+        $query = "SELECT object.`id`, object.`player_id`, position.`galaxy`, position.`system`, position.`row`, building.`Silo`"
             . " FROM " . TABLE_USER_BUILDING . " object"
             . " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = object.`position_id`"
-            . " WHERE object.`Silo` >= $silo_level ";
+            . " INNER JOIN " . TABLE_GAME_ASTRO_OBJECT_BUILDING . " building ON building.`astro_object_id` = object.`id`"
+            . " WHERE building.`Silo` >= $silo_level ";
         $result =  $this->db->sql_query($query);
 
         $tbuilding = array();

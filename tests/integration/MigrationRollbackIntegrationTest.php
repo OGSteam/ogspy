@@ -308,17 +308,19 @@ class Migration_99999999001_RollbackFailTest {
             $this->assertTrue(self::$migrationManager->runMigration($migrations['00000000000']));
         }
         $freshSchema = [];
-        foreach (['ogspy_game_position', 'ogspy_game_astro_object'] as $table) {
+        foreach (['ogspy_game_position', 'ogspy_game_astro_object', 'ogspy_game_astro_object_building'] as $table) {
             $freshSchema[$table] = self::$db->sql_fetch_row(self::$db->sql_query("SHOW CREATE TABLE `{$table}`"))[1];
         }
 
-        self::$db->sql_query('DROP TABLE ogspy_game_position, ogspy_game_astro_object');
+        self::$db->sql_query('DROP TABLE ogspy_game_position, ogspy_game_astro_object, ogspy_game_astro_object_building');
         self::$db->sql_query('CREATE TABLE ogspy_game_astro_object (id INT PRIMARY KEY, galaxy INT, system INT, `row` INT)');
         self::$db->sql_query('INSERT INTO ogspy_game_astro_object VALUES (9001, 1, 2, 3)');
         self::$db->sql_query('INSERT INTO ogspy_game_spy (astro_object_id, sender_id) VALUES (9001, 1)');
 
         $this->assertTrue(self::$migrationManager->runMigration($migrations['20261127001']));
         $this->assertTrue($this->isMigrationRecorded('20261127001'));
+        $this->assertTrue(self::$migrationManager->runMigration($migrations['20261202001']));
+        $this->assertTrue($this->isMigrationRecorded('20261202001'));
         foreach ($freshSchema as $table => $definition) {
             $this->assertSame($definition, self::$db->sql_fetch_row(self::$db->sql_query("SHOW CREATE TABLE `{$table}`"))[1]);
             $this->assertSame(0, (int)self::$db->sql_fetch_row(self::$db->sql_query("SELECT COUNT(*) FROM `{$table}`"))[0]);
@@ -342,5 +344,46 @@ class Migration_99999999001_RollbackFailTest {
         $result = self::$db->sql_query("SHOW TABLES LIKE 'ogspy_game_debris_field'");
         $this->assertSame(0, self::$db->sql_numrows($result));
         self::$db->sql_query($freshSchema);
+    }
+
+    public function testBuildingSpecializationPreservesDataAcrossUpgradeAndRollback(): void
+    {
+        $migrations = self::$migrationManager->getAvailableMigrations();
+        if (!$this->isMigrationRecorded('00000000000')) {
+            $this->assertTrue(self::$migrationManager->runMigration($migrations['00000000000']));
+        }
+
+        $version = '20261202001';
+        self::$db->sql_query("DELETE FROM ogspy_migrations WHERE migration = '{$version}'");
+        self::$db->sql_query('INSERT INTO ogspy_game_position (id, galaxy, system, `row`) VALUES (62001, 6, 20, 1)');
+        self::$db->sql_query("INSERT INTO ogspy_game_astro_object
+            (id, external_id, position_id, type, name, player_id)
+            VALUES (62001, 72001, 62001, 'planet', 'Migration fixture', 0)");
+        self::$db->sql_query("INSERT INTO ogspy_game_astro_object_building
+            (astro_object_id, fields, boosters, Silo, Scanner, Pha)
+            VALUES (62001, 211, 'm:1:99', 8, 4, 3)");
+
+        self::$db->sql_query("INSERT INTO ogspy_migrations (migration, success) VALUES ('{$version}', 1)");
+        $this->assertTrue(self::$migrationManager->rollbackMigration($version));
+        $this->assertFalse($this->isMigrationRecorded($version));
+        $legacy = self::$db->sql_fetch_assoc(self::$db->sql_query(
+            'SELECT fields, boosters, Silo, Scanner, Pha FROM ogspy_game_astro_object WHERE id = 62001'
+        ));
+        $this->assertSame('211', (string)$legacy['fields']);
+        $this->assertSame('m:1:99', $legacy['boosters']);
+        $this->assertSame('8', (string)$legacy['Silo']);
+        $this->assertSame('4', (string)$legacy['Scanner']);
+        $this->assertSame('3', (string)$legacy['Pha']);
+
+        $this->assertTrue(self::$migrationManager->runMigration($migrations[$version]));
+        $specialized = self::$db->sql_fetch_assoc(self::$db->sql_query(
+            'SELECT fields, boosters, Silo, Scanner, Pha FROM ogspy_game_astro_object_building WHERE astro_object_id = 62001'
+        ));
+        $this->assertSame($legacy, $specialized);
+        $this->assertNull($this->getColumnType('ogspy_game_astro_object', 'fields'));
+
+        self::$db->sql_query('DELETE FROM ogspy_game_astro_object_building WHERE astro_object_id = 62001');
+        self::$db->sql_query('DELETE FROM ogspy_game_astro_object WHERE id = 62001');
+        self::$db->sql_query('DELETE FROM ogspy_game_position WHERE id = 62001');
     }
 }
