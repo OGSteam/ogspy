@@ -51,8 +51,9 @@ class AstroObject_Model extends Model_Abstract
      * the report target or one of its round participants.
      *
      * @param int[] $astroObjectIds
+     * @param bool $manageTransaction Set to false when the caller already owns the transaction.
      */
-    public function delete_objects(array $astroObjectIds): void
+    public function delete_objects(array $astroObjectIds, bool $manageTransaction = true): void
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $astroObjectIds), static fn (int $id): bool => $id > 0)));
         if ($ids === []) {
@@ -60,7 +61,9 @@ class AstroObject_Model extends Model_Abstract
         }
 
         $idList = implode(',', $ids);
-        $this->db->sql_transaction('begin');
+        if ($manageTransaction) {
+            $this->db->sql_transaction('begin');
+        }
         try {
             $positionIds = $this->fetchIntegerColumn(
                 "SELECT DISTINCT `position_id` FROM " . TABLE_USER_BUILDING . " WHERE `id` IN ($idList)",
@@ -111,9 +114,13 @@ class AstroObject_Model extends Model_Abstract
                     . " WHERE position.`id` IN ($positionIdList) AND object.`id` IS NULL"
                 );
             }
-            $this->db->sql_transaction('commit');
+            if ($manageTransaction) {
+                $this->db->sql_transaction('commit');
+            }
         } catch (\Throwable $exception) {
-            $this->db->sql_transaction('rollback');
+            if ($manageTransaction) {
+                $this->db->sql_transaction('rollback');
+            }
             throw $exception;
         }
     }
