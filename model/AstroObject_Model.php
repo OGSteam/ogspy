@@ -36,9 +36,118 @@ class AstroObject_Model extends Model_Abstract
 
         $positionFilter = "SELECT `id` FROM " . TABLE_GAME_POSITION
             . " WHERE `galaxy` > $newGalaxy OR `system` > $newSystem";
-        $this->db->sql_query("DELETE FROM " . TABLE_USER_BUILDING . " WHERE `position_id` IN ($positionFilter)");
+        $objects = $this->fetchIntegerColumn(
+            "SELECT `id` FROM " . TABLE_USER_BUILDING . " WHERE `position_id` IN ($positionFilter)",
+            'id'
+        );
+        $this->delete_objects($objects);
         $this->db->sql_query("DELETE FROM " . TABLE_GAME_POSITION . " WHERE `galaxy` > $newGalaxy OR `system` > $newSystem");
         $this->db->sql_query("DELETE FROM " . TABLE_GAME_DEBRIS_FIELD . " WHERE `galaxy` > $newGalaxy OR `system` > $newSystem");
+    }
+
+    /**
+     * Deletes astro objects and every row whose meaning depends on them.
+     * Combat reports are removed as a whole when a deleted object is either
+     * the report target or one of its round participants.
+     *
+     * @param int[] $astroObjectIds
+     */
+    public function delete_objects(array $astroObjectIds): void
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $astroObjectIds), static fn (int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return;
+        }
+
+        $idList = implode(',', $ids);
+        $this->db->sql_transaction('begin');
+        try {
+            $positionIds = $this->fetchIntegerColumn(
+                "SELECT DISTINCT `position_id` FROM " . TABLE_USER_BUILDING . " WHERE `id` IN ($idList)",
+                'position_id'
+            );
+            $combatReportIds = $this->fetchIntegerColumn(
+                "SELECT `id_rc` FROM " . TABLE_PARSEDRC . " WHERE `astro_object_id` IN ($idList)"
+                . " UNION SELECT round.`id_rc` FROM " . TABLE_PARSEDRCROUND . " round"
+                . " INNER JOIN " . TABLE_ROUND_ATTACK . " attack ON attack.`id_rcround` = round.`id_rcround`"
+                . " WHERE attack.`astro_object_id` IN ($idList)"
+                . " UNION SELECT round.`id_rc` FROM " . TABLE_PARSEDRCROUND . " round"
+                . " INNER JOIN " . TABLE_ROUND_DEFENSE . " defense ON defense.`id_rcround` = round.`id_rcround`"
+                . " WHERE defense.`astro_object_id` IN ($idList)",
+                'id_rc'
+            );
+            $this->deleteCombatReports($combatReportIds);
+
+            $spyIds = $this->fetchIntegerColumn(
+                "SELECT `id` FROM " . TABLE_PARSEDSPY . " WHERE `astro_object_id` IN ($idList)",
+                'id'
+            );
+            if ($spyIds !== []) {
+                $spyIdList = implode(',', $spyIds);
+                $this->db->sql_query("DELETE FROM " . TABLE_USER_SPY . " WHERE `spy_id` IN ($spyIdList)");
+            }
+            $this->db->sql_query("DELETE FROM " . TABLE_PARSEDSPY . " WHERE `astro_object_id` IN ($idList)");
+
+            foreach ([
+                TABLE_GAME_LIFEFORM_BUILDING,
+                TABLE_GAME_LIFEFORM_RESEARCH,
+                TABLE_GAME_LIFEFORM_RESOURCE,
+                TABLE_GAME_LIFEFORM_RESOURCE_HISTORY,
+                TABLE_GAME_PLAYER_DEFENSE,
+                TABLE_GAME_PLAYER_FLEET,
+            ] as $table) {
+                $this->db->sql_query("DELETE FROM {$table} WHERE `astro_object_id` IN ($idList)");
+            }
+
+            // Remove pre-existing orphan participant rows as well.
+            $this->db->sql_query("DELETE FROM " . TABLE_ROUND_ATTACK . " WHERE `astro_object_id` IN ($idList)");
+            $this->db->sql_query("DELETE FROM " . TABLE_ROUND_DEFENSE . " WHERE `astro_object_id` IN ($idList)");
+            $this->db->sql_query("DELETE FROM " . TABLE_USER_BUILDING . " WHERE `id` IN ($idList)");
+            if ($positionIds !== []) {
+                $positionIdList = implode(',', $positionIds);
+                $this->db->sql_query(
+                    "DELETE position FROM " . TABLE_GAME_POSITION . " position"
+                    . " LEFT JOIN " . TABLE_USER_BUILDING . " object ON object.`position_id` = position.`id`"
+                    . " WHERE position.`id` IN ($positionIdList) AND object.`id` IS NULL"
+                );
+            }
+            $this->db->sql_transaction('commit');
+        } catch (\Throwable $exception) {
+            $this->db->sql_transaction('rollback');
+            throw $exception;
+        }
+    }
+
+    /** @param int[] $combatReportIds */
+    private function deleteCombatReports(array $combatReportIds): void
+    {
+        if ($combatReportIds === []) {
+            return;
+        }
+
+        $reportIdList = implode(',', $combatReportIds);
+        $roundIds = $this->fetchIntegerColumn(
+            "SELECT `id_rcround` FROM " . TABLE_PARSEDRCROUND . " WHERE `id_rc` IN ($reportIdList)",
+            'id_rcround'
+        );
+        if ($roundIds !== []) {
+            $roundIdList = implode(',', $roundIds);
+            $this->db->sql_query("DELETE FROM " . TABLE_ROUND_ATTACK . " WHERE `id_rcround` IN ($roundIdList)");
+            $this->db->sql_query("DELETE FROM " . TABLE_ROUND_DEFENSE . " WHERE `id_rcround` IN ($roundIdList)");
+        }
+        $this->db->sql_query("DELETE FROM " . TABLE_PARSEDRCROUND . " WHERE `id_rc` IN ($reportIdList)");
+        $this->db->sql_query("DELETE FROM " . TABLE_PARSEDRC . " WHERE `id_rc` IN ($reportIdList)");
+    }
+
+    /** @return int[] */
+    private function fetchIntegerColumn(string $query, string $column): array
+    {
+        $result = $this->db->sql_query($query);
+        $values = [];
+        while ($row = $this->db->sql_fetch_assoc($result)) {
+            $values[] = (int)$row[$column];
+        }
+        return $values;
     }
 
     /**
