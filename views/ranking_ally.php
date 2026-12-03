@@ -9,7 +9,7 @@ require_once __DIR__ . '/ranking_shared.php';
 list($order, $ranking, $ranking_available, $maxrank) = galaxy_show_ranking_ally();
 $orderBy = $pub_order_by;
 $interval = $pub_interval;
-$categories = rankingGetCategories($rankingFamily, $lang, false);
+$categories = rankingGetCategories($rankingFamily, $lang);
 [$links, $activeClasses] = rankingGetLinks($categories, $rankingFamily, 'ally', $orderBy);
 $datadate = (int)($pub_date ?? ($ranking_available[0] ?? 0));
 $emptyCell = '&nbsp;';

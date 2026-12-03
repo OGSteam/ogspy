@@ -109,18 +109,18 @@ final class RankingLifeformViewTest extends TestCase
 
     public function testCategoryFamiliesMatchOgameRankings(): void
     {
-        $player = rankingGetCategories('lifeform', $this->lang, true);
-        $alliance = rankingGetCategories('lifeform', $this->lang, false);
-        $classic = rankingGetCategories('classic', $this->lang, false);
+        $lifeform = rankingGetCategories('lifeform', $this->lang);
+        $achievement = rankingGetCategories('achievement', $this->lang);
+        $classic = rankingGetCategories('classic', $this->lang);
 
-        self::assertSame(['lifeform', 'lifeform_eco', 'lifeform_technology', 'lifeform_discovery', 'achievement'], array_keys($player));
-        self::assertSame(['lifeform', 'lifeform_eco', 'lifeform_technology', 'lifeform_discovery'], array_keys($alliance));
+        self::assertSame(['lifeform', 'lifeform_eco', 'lifeform_technology', 'lifeform_discovery'], array_keys($lifeform));
+        self::assertSame(['achievement'], array_keys($achievement));
         self::assertContains('general', array_keys($classic));
     }
 
     public function testLinksAndControlsPreserveTheSelectedFamily(): void
     {
-        $categories = rankingGetCategories('lifeform', $this->lang, true);
+        $categories = rankingGetCategories('lifeform', $this->lang);
         [$links, $classes] = rankingGetLinks($categories, 'lifeform', 'player', 'lifeform_eco');
         self::assertStringContainsString('family=lifeform', $links['lifeform_eco']);
         self::assertSame('active-rank', $classes['lifeform_eco']);
@@ -135,13 +135,22 @@ final class RankingLifeformViewTest extends TestCase
         self::assertStringContainsString('101 - 200', $html);
     }
 
-    public function testPlayerLifeformViewRendersFourRankingsAndAchievements(): void
+    public function testPlayerLifeformViewRendersOnlyFourLifeformRankings(): void
     {
         $html = $this->renderView('player');
 
         self::assertStringContainsString('Picard', $html);
         self::assertStringContainsString('Lifeform discovery', $html);
+        self::assertStringNotContainsString('Achievements', $html);
+    }
+
+    public function testPlayerAchievementViewIsASeparateFamily(): void
+    {
+        $html = $this->renderView('player', 'achievement');
+
+        self::assertStringContainsString('Picard', $html);
         self::assertStringContainsString('Achievements', $html);
+        self::assertStringNotContainsString('Lifeform discovery', $html);
     }
 
     public function testAllianceLifeformViewRendersOnlyFourRankings(): void
@@ -153,27 +162,28 @@ final class RankingLifeformViewTest extends TestCase
         self::assertStringNotContainsString('Achievements', $html);
     }
 
-    public function testRankingPageProvidesClassicAndLifeformFamilies(): void
+    public function testRankingPageProvidesClassicLifeformAndAchievementFamilies(): void
     {
         $source = file_get_contents(dirname(__DIR__, 2) . '/views/ranking.php');
 
         self::assertStringContainsString('family=classic', $source);
         self::assertStringContainsString('family=lifeform', $source);
+        self::assertStringContainsString('family=achievement', $source);
     }
 
-    private function renderView(string $view): string
+    private function renderView(string $view, string $family = 'lifeform'): string
     {
         global $db, $log, $lang, $user_data, $pub_family, $pub_order_by, $pub_date, $pub_interval, $pub_suborder, $rankingFamily;
         $db = new RankingViewDatabase();
         $log = $this->createStub(Logger::class);
         $lang = $this->lang;
         $user_data = ['admin' => 1, 'coadmin' => 0, 'management_ranking' => 0];
-        $pub_family = 'lifeform';
-        $pub_order_by = 'lifeform';
+        $pub_family = $family;
+        $pub_order_by = $family === 'achievement' ? 'achievement' : 'lifeform';
         $pub_date = 1735340400;
         $pub_interval = 1;
         $pub_suborder = 'rank';
-        $rankingFamily = 'lifeform';
+        $rankingFamily = $family;
 
         ob_start();
         include dirname(__DIR__, 2) . '/views/ranking_' . $view . '.php'; // NOSONAR - each view must render independently in this test

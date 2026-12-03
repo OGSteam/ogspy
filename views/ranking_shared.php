@@ -4,9 +4,12 @@ if (!defined('IN_SPYOGAME')) {
     die('Hacking attempt');
 }
 
-function rankingGetCategories(string $family, array $lang, bool $includeAchievements): array
+function rankingGetCategories(string $family, array $lang): array
 {
-    if ($family !== 'lifeform') {
+    if ($family === 'achievement') {
+        return ['achievement' => $lang['RANK_ACHIEVEMENT']];
+    }
+    if ($family === 'classic') {
         return [
             'general' => $lang['RANK_GENERAL'],
             'eco' => $lang['RANK_ECONOMY'],
@@ -25,9 +28,6 @@ function rankingGetCategories(string $family, array $lang, bool $includeAchievem
         'lifeform_technology' => $lang['RANK_LIFEFORM_TECHNOLOGY'],
         'lifeform_discovery' => $lang['RANK_LIFEFORM_DISCOVERY'],
     ];
-    if ($includeAchievements) {
-        $categories['achievement'] = $lang['RANK_ACHIEVEMENT'];
-    }
     return $categories;
 }
 

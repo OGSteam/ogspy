@@ -18,10 +18,6 @@ require_once("views/page_header.php");
 $tagactive = "active";
 $tagactiveplayers = "";
 $tagactiveallys = "";
-$rankingFamily = (isset($pub_family) && $pub_family === 'lifeform') ? 'lifeform' : 'classic';
-
-
-
 // place le tag active au besoin
 if (!isset($pub_view) || $pub_view == 'player') {
     $subaction = "player";
@@ -30,6 +26,8 @@ if (!isset($pub_view) || $pub_view == 'player') {
     $subaction = "ally";
     $tagactiveallys = $tagactive;
 }
+$allowedFamilies = $subaction === 'player' ? ['classic', 'lifeform', 'achievement'] : ['classic', 'lifeform'];
+$rankingFamily = isset($pub_family) && in_array($pub_family, $allowedFamilies, true) ? $pub_family : 'classic';
 ?>
 
 <div class="page_ranking"> 
@@ -53,6 +51,11 @@ if (!isset($pub_view) || $pub_view == 'player') {
         <div class="nav-page-menu-item <?php echo $rankingFamily === 'lifeform' ? $tagactive : ''; ?>">
             <a class="nav-page-menu-link" href="index.php?action=ranking&amp;view=<?php echo $subaction; ?>&amp;family=lifeform"><?php echo $lang['RANK_LIFEFORM']; ?></a>
         </div>
+        <?php if ($subaction === 'player'): ?>
+            <div class="nav-page-menu-item <?php echo $rankingFamily === 'achievement' ? $tagactive : ''; ?>">
+                <a class="nav-page-menu-link" href="index.php?action=ranking&amp;view=player&amp;family=achievement"><?php echo $lang['RANK_ACHIEVEMENT']; ?></a>
+            </div>
+        <?php endif; ?>
     </div>
 
 

@@ -739,9 +739,11 @@ function galaxy_show_ranking_player()
 
     $Rankings_Player_Model = new Rankings_Player_Model();
 
-    $familyRefs = ($pub_family ?? 'classic') === 'lifeform'
-        ? ['lifeform', 'lifeform_eco', 'lifeform_technology', 'lifeform_discovery', 'achievement']
-        : ['general', 'eco', 'techno', 'military', 'military_b', 'military_l', 'military_d', 'honor'];
+    $familyRefs = match ($pub_family ?? 'classic') {
+        'lifeform' => ['lifeform', 'lifeform_eco', 'lifeform_technology', 'lifeform_discovery'],
+        'achievement' => ['achievement'],
+        default => ['general', 'eco', 'techno', 'military', 'military_b', 'military_l', 'military_d', 'honor'],
+    };
     if (!isset($pub_order_by) || !in_array($pub_order_by, $familyRefs, true)) {
         $pub_order_by = $familyRefs[0];
     }
