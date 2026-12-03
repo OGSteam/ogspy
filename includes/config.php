@@ -70,20 +70,21 @@ if (!defined("INSTALL_IN_PROGRESS")) {
     if (!defined("TABLE_RANK_PLAYER_MILITARY_LOOSE")) define("TABLE_RANK_PLAYER_MILITARY_LOOSE", $table_prefix . "game_rank_player_military_loose"); // militaire perdu
     if (!defined("TABLE_RANK_PLAYER_MILITARY_DESTRUCT")) define("TABLE_RANK_PLAYER_MILITARY_DESTRUCT", $table_prefix . "game_rank_player_military_destruct"); // militaire detruit
     if (!defined("TABLE_RANK_PLAYER_HONOR")) define("TABLE_RANK_PLAYER_HONOR", $table_prefix . "game_rank_player_honor"); //points honneur
-    if (!defined("TABLE_RANK_PLAYER_LIFEFORM")) {
-        define("TABLE_RANK_PLAYER_LIFEFORM", $table_prefix . "game_rank_player_lifeform");
-    }
-    if (!defined("TABLE_RANK_PLAYER_LIFEFORM_ECO")) {
-        define("TABLE_RANK_PLAYER_LIFEFORM_ECO", $table_prefix . "game_rank_player_lifeform_economics");
-    }
-    if (!defined("TABLE_RANK_PLAYER_LIFEFORM_TECHNOLOGY")) {
-        define("TABLE_RANK_PLAYER_LIFEFORM_TECHNOLOGY", $table_prefix . "game_rank_player_lifeform_technology");
-    }
-    if (!defined("TABLE_RANK_PLAYER_LIFEFORM_DISCOVERY")) {
-        define("TABLE_RANK_PLAYER_LIFEFORM_DISCOVERY", $table_prefix . "game_rank_player_lifeform_discovery");
-    }
-    if (!defined("TABLE_RANK_PLAYER_ACHIEVEMENT")) {
-        define("TABLE_RANK_PLAYER_ACHIEVEMENT", $table_prefix . "game_rank_player_achievement");
+    $lifeformRankingTables = [
+        'TABLE_RANK_PLAYER_LIFEFORM' => 'game_rank_player_lifeform',
+        'TABLE_RANK_PLAYER_LIFEFORM_ECO' => 'game_rank_player_lifeform_economics',
+        'TABLE_RANK_PLAYER_LIFEFORM_TECHNOLOGY' => 'game_rank_player_lifeform_technology',
+        'TABLE_RANK_PLAYER_LIFEFORM_DISCOVERY' => 'game_rank_player_lifeform_discovery',
+        'TABLE_RANK_PLAYER_ACHIEVEMENT' => 'game_rank_player_achievement',
+        'TABLE_RANK_ALLY_LIFEFORM' => 'game_rank_ally_lifeform',
+        'TABLE_RANK_ALLY_LIFEFORM_ECO' => 'game_rank_ally_lifeform_economics',
+        'TABLE_RANK_ALLY_LIFEFORM_TECHNOLOGY' => 'game_rank_ally_lifeform_technology',
+        'TABLE_RANK_ALLY_LIFEFORM_DISCOVERY' => 'game_rank_ally_lifeform_discovery',
+    ];
+    foreach ($lifeformRankingTables as $constant => $table) {
+        if (!defined($constant)) {
+            define($constant, $table_prefix . $table);
+        }
     }
         // fin joueur
         // Classements alliance
@@ -95,18 +96,6 @@ if (!defined("INSTALL_IN_PROGRESS")) {
     if (!defined("TABLE_RANK_ALLY_MILITARY_LOOSE")) define("TABLE_RANK_ALLY_MILITARY_LOOSE", $table_prefix . "game_rank_ally_military_loose"); // militaire perdu
     if (!defined("TABLE_RANK_ALLY_MILITARY_DESTRUCT")) define("TABLE_RANK_ALLY_MILITARY_DESTRUCT", $table_prefix . "game_rank_ally_military_destruct"); // militaire detruit
     if (!defined("TABLE_RANK_ALLY_HONOR")) define("TABLE_RANK_ALLY_HONOR", $table_prefix . "game_rank_ally_honor"); //points honneur
-    if (!defined("TABLE_RANK_ALLY_LIFEFORM")) {
-        define("TABLE_RANK_ALLY_LIFEFORM", $table_prefix . "game_rank_ally_lifeform");
-    }
-    if (!defined("TABLE_RANK_ALLY_LIFEFORM_ECO")) {
-        define("TABLE_RANK_ALLY_LIFEFORM_ECO", $table_prefix . "game_rank_ally_lifeform_economics");
-    }
-    if (!defined("TABLE_RANK_ALLY_LIFEFORM_TECHNOLOGY")) {
-        define("TABLE_RANK_ALLY_LIFEFORM_TECHNOLOGY", $table_prefix . "game_rank_ally_lifeform_technology");
-    }
-    if (!defined("TABLE_RANK_ALLY_LIFEFORM_DISCOVERY")) {
-        define("TABLE_RANK_ALLY_LIFEFORM_DISCOVERY", $table_prefix . "game_rank_ally_lifeform_discovery");
-    }
         // fin alliance
     }
 

@@ -9,6 +9,8 @@ final class LifeformRankingsMigrationTest extends TestCase
     public function testMigrationCreatesAndDropsAllRankingTables(): void
     {
         $migration = new Migration_20261203001_AddLifeformRankings();
+        self::assertSame('20261203001', $migration->getVersion());
+        self::assertSame('Store player and alliance lifeform rankings and player achievements', $migration->getDescription());
         $up = $migration->up();
         $down = $migration->down();
 

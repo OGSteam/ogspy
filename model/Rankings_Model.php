@@ -30,6 +30,62 @@ abstract class Rankings_Model extends Model_Abstract
     {
         return $this->rank_table_ref;
     }
+
+    protected function getRankingsByDate(
+        int $datadate,
+        int $higherRank,
+        int $lowerRank,
+        string $reference,
+        string $entityIdColumn,
+        array $identityColumns,
+        string $identityJoins,
+        bool $calculatePerMember = false
+    ): array {
+        $reference = $this->db->sql_escape_string($reference);
+        $categories = array_combine($this->rank_table_ref, $this->rank_tables);
+        if (!isset($categories[$reference])) {
+            $reference = 'general';
+        }
+
+        $select = array_merge(['`selected`.`rank`'], array_values($identityColumns));
+        foreach (array_keys($categories) as $alias) {
+            $select[] = "`{$alias}`.`rank`";
+            $select[] = "`{$alias}`.`points`";
+        }
+
+        $request = 'SELECT ' . implode(', ', $select) . " FROM `{$categories[$reference]}` AS `selected`";
+        $request .= $identityJoins;
+        foreach ($categories as $alias => $table) {
+            $request .= " LEFT JOIN `{$table}` AS `{$alias}` ON `selected`.`{$entityIdColumn}` = `{$alias}`.`{$entityIdColumn}` AND `{$alias}`.`datadate` = '{$datadate}'";
+        }
+        $request .= " WHERE `selected`.`datadate` = '{$datadate}'";
+        $request .= " AND `selected`.`rank` >= '{$higherRank}' AND `selected`.`rank` <= '{$lowerRank}'";
+        $request .= ' ORDER BY `selected`.`rank` ASC';
+
+        $result = $this->db->sql_query($request);
+        $rankingContent = [];
+        $outputAliases = ['techno' => 'tech', 'military' => 'mil', 'military_b' => 'milb', 'military_l' => 'mill', 'military_d' => 'mild', 'honor' => 'milh'];
+        while (($rowData = $this->db->sql_fetch_row($result)) !== false && $rowData !== null) {
+            $entry = ['postion' => array_shift($rowData)];
+            foreach (array_keys($identityColumns) as $identity) {
+                $entry[$identity] = array_shift($rowData);
+            }
+            foreach (array_keys($categories) as $alias) {
+                $outputAlias = $outputAliases[$alias] ?? $alias;
+                $pointsKey = $outputAlias . '_pts';
+                $entry[$outputAlias . '_rank'] = array_shift($rowData);
+                $entry[$pointsKey] = array_shift($rowData);
+                if ($calculatePerMember) {
+                    $entry[$pointsKey . '_mb'] = is_numeric($entry[$pointsKey]) && $entry['member'] > 0
+                        ? (int)($entry[$pointsKey] / $entry['member'])
+                        : null;
+                }
+            }
+            $rankingContent[] = $entry;
+        }
+
+        return $rankingContent;
+    }
     /**
      * Selection of the max rank for définir la taille des tableaux parmi tous the classements
      * @return mixed
