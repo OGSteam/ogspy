@@ -1,4 +1,11 @@
 <?php
+$lang['RANK_CLASSIC'] = "Klasično";
+$lang['RANK_LIFEFORM'] = "Oblici života";
+$lang['RANK_LIFEFORM_GENERAL'] = "OŽ ukupno";
+$lang['RANK_LIFEFORM_ECONOMY'] = "OŽ ekonomija";
+$lang['RANK_LIFEFORM_TECHNOLOGY'] = "OŽ tehnologija";
+$lang['RANK_LIFEFORM_DISCOVERY'] = "OŽ otkrića";
+$lang['RANK_ACHIEVEMENT'] = "Dostignuća";
 /**
  * Ranking Language File
  * @package OGSpy

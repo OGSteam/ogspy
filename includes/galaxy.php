@@ -735,12 +735,15 @@ function galaxy_show_ranking($model, $ranking_table, $date = null)
  */
 function galaxy_show_ranking_player()
 {
-    global $pub_order_by, $pub_date, $pub_interval;
+    global $pub_order_by, $pub_date, $pub_interval, $pub_family;
 
     $Rankings_Player_Model = new Rankings_Player_Model();
 
-    if (!isset($pub_order_by)) {
-        $pub_order_by = "general";
+    $familyRefs = ($pub_family ?? 'classic') === 'lifeform'
+        ? ['lifeform', 'lifeform_eco', 'lifeform_technology', 'lifeform_discovery', 'achievement']
+        : ['general', 'eco', 'techno', 'military', 'military_b', 'military_l', 'military_d', 'honor'];
+    if (!isset($pub_order_by) || !in_array($pub_order_by, $familyRefs, true)) {
+        $pub_order_by = $familyRefs[0];
     }
     $tables = $Rankings_Player_Model->get_rank_tables();
     $name = $Rankings_Player_Model->get_rank_table_ref();
@@ -798,6 +801,11 @@ function galaxy_show_ranking_player()
         $ranking[$currentPlayer]["eco"] = array("rank" => $ranktable_bydate["eco_rank"], "points" => $ranktable_bydate["eco_pts"]);
         $ranking[$currentPlayer]["techno"] = array("rank" => $ranktable_bydate["tech_rank"], "points" => $ranktable_bydate["tech_pts"]);
         $ranking[$currentPlayer]["honor"] = array("rank" => $ranktable_bydate["milh_rank"], "points" => $ranktable_bydate["milh_pts"]);
+        $ranking[$currentPlayer]["lifeform"] = array("rank" => $ranktable_bydate["lifeform_rank"], "points" => $ranktable_bydate["lifeform_pts"]);
+        $ranking[$currentPlayer]["lifeform_eco"] = array("rank" => $ranktable_bydate["lifeform_eco_rank"], "points" => $ranktable_bydate["lifeform_eco_pts"]);
+        $ranking[$currentPlayer]["lifeform_technology"] = array("rank" => $ranktable_bydate["lifeform_technology_rank"], "points" => $ranktable_bydate["lifeform_technology_pts"]);
+        $ranking[$currentPlayer]["lifeform_discovery"] = array("rank" => $ranktable_bydate["lifeform_discovery_rank"], "points" => $ranktable_bydate["lifeform_discovery_pts"]);
+        $ranking[$currentPlayer]["achievement"] = array("rank" => $ranktable_bydate["achievement_rank"], "points" => $ranktable_bydate["achievement_pts"]);
 
         $ranking[$currentPlayer]["military"] = array("rank" => $ranktable_bydate["mil_rank"], "points" => $ranktable_bydate["mil_pts"]);
         $ranking[$currentPlayer]["military_b"] = array("rank" => $ranktable_bydate["milb_rank"], "points" => $ranktable_bydate["milb_pts"]);
@@ -826,8 +834,15 @@ function galaxy_show_ranking_player()
  */
 function galaxy_show_ranking_ally()
 {
-    global $pub_order_by, $pub_date, $pub_interval, $pub_suborder;
+    global $pub_order_by, $pub_date, $pub_interval, $pub_suborder, $pub_family;
     $Rankings_Ally_Model = new Rankings_Ally_Model();
+
+    $familyRefs = ($pub_family ?? 'classic') === 'lifeform'
+        ? ['lifeform', 'lifeform_eco', 'lifeform_technology', 'lifeform_discovery']
+        : ['general', 'eco', 'techno', 'military', 'military_b', 'military_l', 'military_d', 'honor'];
+    if (!isset($pub_order_by) || !in_array($pub_order_by, $familyRefs, true)) {
+        $pub_order_by = $familyRefs[0];
+    }
 
     if (!check_var($pub_order_by, "Char") || !check_var($pub_date, "Num") || !check_var($pub_interval, "Num") || !check_var($pub_suborder, "Char")) {
         redirection("index.php?action=message&id_message=errordata&info");
@@ -891,6 +906,10 @@ function galaxy_show_ranking_ally()
         $ranking[$currentAlly]["eco"] = array("rank" => $ranktable_bydate["eco_rank"], "points" => $ranktable_bydate["eco_pts"]);
         $ranking[$currentAlly]["techno"] = array("rank" => $ranktable_bydate["tech_rank"], "points" => $ranktable_bydate["tech_pts"]);
         $ranking[$currentAlly]["honor"] = array("rank" => $ranktable_bydate["milh_rank"], "points" => $ranktable_bydate["milh_pts"]);
+        $ranking[$currentAlly]["lifeform"] = array("rank" => $ranktable_bydate["lifeform_rank"], "points" => $ranktable_bydate["lifeform_pts"]);
+        $ranking[$currentAlly]["lifeform_eco"] = array("rank" => $ranktable_bydate["lifeform_eco_rank"], "points" => $ranktable_bydate["lifeform_eco_pts"]);
+        $ranking[$currentAlly]["lifeform_technology"] = array("rank" => $ranktable_bydate["lifeform_technology_rank"], "points" => $ranktable_bydate["lifeform_technology_pts"]);
+        $ranking[$currentAlly]["lifeform_discovery"] = array("rank" => $ranktable_bydate["lifeform_discovery_rank"], "points" => $ranktable_bydate["lifeform_discovery_pts"]);
 
         $ranking[$currentAlly]["military"] = array("rank" => $ranktable_bydate["mil_rank"], "points" => $ranktable_bydate["mil_pts"]);
         $ranking[$currentAlly]["military_b"] = array("rank" => $ranktable_bydate["milb_rank"], "points" => $ranktable_bydate["milb_pts"]);

@@ -230,4 +230,24 @@ class RankingsPlayerModelTest extends TestCase
             'Invalid ref must be replaced with general');
         $this->assertStringNotContainsString('invalid_ref', $capturedQuery);
     }
+
+    public function testLifeformRankingCanBeTheIndependentDateQuerySource(): void
+    {
+        $capturedQuery = '';
+        $mockDb = $this->createMock(MockRankingsPlayerDatabase::class);
+        $mockDb->method('sql_escape_string')->willReturnArgument(0);
+        $mockDb->method('sql_query')->willReturnCallback(function ($query) use (&$capturedQuery) {
+            $capturedQuery = $query;
+            return true;
+        });
+        $mockDb->method('sql_fetch_row')->willReturn(false);
+        $GLOBALS['db'] = $mockDb;
+
+        (new Rankings_Player_Model())->get_all_ranktable_bydate(1735340400, 1, 100, 'lifeform_discovery');
+
+        $this->assertStringContainsString('FROM `ogspy_game_rank_player_lifeform_discovery` AS `selected`', $capturedQuery);
+        $this->assertStringContainsString('`lifeform_discovery`.`points`', $capturedQuery);
+        $this->assertStringContainsString('`achievement`.`points`', $capturedQuery);
+        $this->assertStringContainsString('WHERE `selected`.`datadate`', $capturedQuery);
+    }
 }

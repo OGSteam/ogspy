@@ -23,7 +23,7 @@ class Rankings_Player_Model extends Rankings_Model
 
         $this->rank_tables = array(TABLE_RANK_PLAYER_POINTS, TABLE_RANK_PLAYER_ECO, TABLE_RANK_PLAYER_TECHNOLOGY, TABLE_RANK_PLAYER_MILITARY, TABLE_RANK_PLAYER_MILITARY_BUILT, TABLE_RANK_PLAYER_MILITARY_LOOSE, TABLE_RANK_PLAYER_MILITARY_DESTRUCT, TABLE_RANK_PLAYER_HONOR, TABLE_RANK_PLAYER_LIFEFORM, TABLE_RANK_PLAYER_LIFEFORM_ECO, TABLE_RANK_PLAYER_LIFEFORM_TECHNOLOGY, TABLE_RANK_PLAYER_LIFEFORM_DISCOVERY, TABLE_RANK_PLAYER_ACHIEVEMENT);
         $this->rank_tables_sql_table = array('rank', 'player', 'ally', 'points');
-        $this->rank_table_ref = array('general', 'eco', 'techno', 'military', 'military_b', 'military_l', 'military_d', 'honor');
+        $this->rank_table_ref = array('general', 'eco', 'techno', 'military', 'military_b', 'military_l', 'military_d', 'honor', 'lifeform', 'lifeform_eco', 'lifeform_technology', 'lifeform_discovery', 'achievement');
     }
 
     /**
@@ -32,7 +32,7 @@ class Rankings_Player_Model extends Rankings_Model
      * @param int $lower_rank
      * @return array
      */
-    public function get_all_ranktable_bydate($datadate, $higher_rank = 1, $lower_rank = 100, $ref = "general")
+    private function get_all_ranktable_bydate_legacy($datadate, $higher_rank = 1, $lower_rank = 100, $ref = "general")
     {
         $datadate = (int)$datadate;
         $higher_rank = (int)$higher_rank;
@@ -97,6 +97,53 @@ class Rankings_Player_Model extends Rankings_Model
         }
 
         return $ranking_content;
+    }
+
+    public function get_all_ranktable_bydate($datadate, $higher_rank = 1, $lower_rank = 100, $ref = "general")
+    {
+        $datadate = (int)$datadate;
+        $higher_rank = (int)$higher_rank;
+        $lower_rank = (int)$lower_rank;
+        $ref = $this->db->sql_escape_string($ref);
+        $categories = array_combine($this->rank_table_ref, $this->rank_tables);
+        if (!isset($categories[$ref])) {
+            $ref = 'general';
+        }
+
+        $select = ['`selected`.`rank`', '`player`.`name` AS player_name', '`ally`.`name` AS ally_name'];
+        foreach (array_keys($categories) as $alias) {
+            $select[] = "`{$alias}`.`rank`";
+            $select[] = "`{$alias}`.`points`";
+        }
+
+        $request = 'SELECT ' . implode(', ', $select) . " FROM `{$categories[$ref]}` AS `selected`";
+        $request .= " LEFT JOIN " . TABLE_GAME_PLAYER . " AS `player` ON `selected`.`player_id` = `player`.`id`";
+        $request .= " LEFT JOIN " . TABLE_GAME_ALLY . " AS `ally` ON `player`.`ally_id` = `ally`.`id`";
+        foreach ($categories as $alias => $table) {
+            $request .= " LEFT JOIN `{$table}` AS `{$alias}` ON `selected`.`player_id` = `{$alias}`.`player_id` AND `{$alias}`.`datadate` = '{$datadate}'";
+        }
+        $request .= " WHERE `selected`.`datadate` = '{$datadate}'";
+        $request .= " AND `selected`.`rank` >= '{$higher_rank}' AND `selected`.`rank` <= '{$lower_rank}'";
+        $request .= " ORDER BY `selected`.`rank` ASC";
+
+        $result = $this->db->sql_query($request);
+        $rankingContent = [];
+        $outputAliases = ['techno' => 'tech', 'military' => 'mil', 'military_b' => 'milb', 'military_l' => 'mill', 'military_d' => 'mild', 'honor' => 'milh'];
+        while (($rowData = $this->db->sql_fetch_row($result)) !== false && $rowData !== null) {
+            $entry = [
+                'postion' => array_shift($rowData),
+                'player_name' => array_shift($rowData),
+                'ally_name' => array_shift($rowData),
+            ];
+            foreach (array_keys($categories) as $alias) {
+                $outputAlias = $outputAliases[$alias] ?? $alias;
+                $entry[$outputAlias . '_rank'] = array_shift($rowData);
+                $entry[$outputAlias . '_pts'] = array_shift($rowData);
+            }
+            $rankingContent[] = $entry;
+        }
+
+        return $rankingContent;
     }
 
 

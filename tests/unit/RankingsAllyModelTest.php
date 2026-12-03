@@ -184,4 +184,24 @@ class RankingsAllyModelTest extends TestCase
         $GLOBALS['db'] = $this->mockDb;
         $this->assertSame([], (new Rankings_Ally_Model())->get_all_ranktable_bydate(1735340400));
     }
+
+    public function testLifeformRankingCanBeTheIndependentDateQuerySource(): void
+    {
+        $capturedQuery = '';
+        $mockDb = $this->createMock(MockRankingsAllyDatabase::class);
+        $mockDb->method('sql_escape_string')->willReturnArgument(0);
+        $mockDb->method('sql_query')->willReturnCallback(function ($query) use (&$capturedQuery) {
+            $capturedQuery = $query;
+            return true;
+        });
+        $mockDb->method('sql_fetch_row')->willReturn(false);
+        $GLOBALS['db'] = $mockDb;
+
+        (new Rankings_Ally_Model())->get_all_ranktable_bydate(1735340400, 1, 100, 'lifeform_technology');
+
+        $this->assertStringContainsString('FROM `ogspy_game_rank_ally_lifeform_technology` AS `selected`', $capturedQuery);
+        $this->assertStringContainsString('`lifeform_discovery`.`points`', $capturedQuery);
+        $this->assertStringNotContainsString('achievement', $capturedQuery);
+        $this->assertStringContainsString('WHERE `selected`.`datadate`', $capturedQuery);
+    }
 }
