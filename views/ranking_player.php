@@ -37,6 +37,7 @@ foreach ($categories as $category => $label) {
 
 $datadate = (int)($pub_date ?? ($ranking_available[0] ?? 0));
 $dateSelected = $datadate > 0 ? date('d M Y H', $datadate) . 'h' : '';
+$emptyCell = '&nbsp;';
 ?>
 
 <table class="og-table">
@@ -62,7 +63,7 @@ $dateSelected = $datadate > 0 ? date('d M Y H', $datadate) . 'h' : '';
         <th><form method="POST" action="index.php" onsubmit="return confirm('<?php echo $lang['RANK_DELETE_CONFIRMATION']; ?>');">
             <input type="hidden" name="action" value="drop_ranking"><input type="hidden" name="subaction" value="player">
             <input type="hidden" name="datadate" value="<?php echo $datadate; ?>">
-            <input type="image" src="images/drop.png" title="<?php echo $lang['RANK_DELETE'] . ' ' . $dateSelected; ?>">
+            <input type="image" src="images/drop.png" alt="<?php echo $lang['RANK_DELETE']; ?>" title="<?php echo $lang['RANK_DELETE'] . ' ' . $dateSelected; ?>">
         </form></th>
     <?php endif; ?>
     </tr></thead>
@@ -82,8 +83,8 @@ $dateSelected = $datadate > 0 ? date('d M Y H', $datadate) . 'h' : '';
             <td><a href="index.php?action=search&amp;type_search=player&amp;string_search=<?php echo urlencode($playerName); ?>&amp;strict=on"><?php echo htmlspecialchars($playerName, ENT_QUOTES, 'UTF-8'); ?></a></td>
             <td><a href="index.php?action=search&amp;type_search=ally&amp;string_search=<?php echo urlencode($ranking[$playerName]['ally'] ?? ''); ?>&amp;strict=on"><?php echo htmlspecialchars($ranking[$playerName]['ally'] ?? '', ENT_QUOTES, 'UTF-8'); ?></a></td>
             <?php foreach ($categories as $category => $label):
-                $points = isset($ranking[$playerName][$category]['points']) ? formate_number($ranking[$playerName][$category]['points']) : '&nbsp;';
-                $rank = isset($ranking[$playerName][$category]['rank']) ? formate_number($ranking[$playerName][$category]['rank']) : '&nbsp;';
+                $points = isset($ranking[$playerName][$category]['points']) ? formate_number($ranking[$playerName][$category]['points']) : $emptyCell;
+                $rank = isset($ranking[$playerName][$category]['rank']) ? formate_number($ranking[$playerName][$category]['rank']) : $emptyCell;
             ?>
                 <td class="<?php echo $activeClasses[$category]; ?>"><?php echo $points; ?></td>
                 <td class="table-ranking-td-subrank <?php echo $activeClasses[$category]; ?>"><span class="ranking-subrank-number"><?php echo $rank; ?></span></td>

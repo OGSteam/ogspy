@@ -36,6 +36,7 @@ foreach ($categories as $category => $label) {
 
 $datadate = (int)($pub_date ?? ($ranking_available[0] ?? 0));
 $dateSelected = $datadate > 0 ? date('d M Y H', $datadate) . 'h' : '';
+$emptyCell = '&nbsp;';
 ?>
 
 <table class="og-table"><thead><tr><th>
@@ -53,7 +54,7 @@ $dateSelected = $datadate > 0 ? date('d M Y H', $datadate) . 'h' : '';
 <?php if ($user_data['admin'] == 1 || $user_data['coadmin'] == 1 || $user_data['management_ranking'] == 1): ?>
     <th><form method="POST" action="index.php" onsubmit="return confirm('<?php echo $lang['RANK_DELETE_CONFIRMATION']; ?>');">
         <input type="hidden" name="action" value="drop_ranking"><input type="hidden" name="subaction" value="ally"><input type="hidden" name="datadate" value="<?php echo $datadate; ?>">
-        <input class="og-button og-button-image og-button-danger" type="image" src="images/drop.png" title="<?php echo $lang['RANK_DELETE'] . ' ' . $dateSelected; ?>">
+        <input class="og-button og-button-image og-button-danger" type="image" src="images/drop.png" alt="<?php echo $lang['RANK_DELETE']; ?>" title="<?php echo $lang['RANK_DELETE'] . ' ' . $dateSelected; ?>">
     </form></th>
 <?php endif; ?>
 </tr></thead></table>
@@ -71,9 +72,9 @@ $dateSelected = $datadate > 0 ? date('d M Y H', $datadate) . 'h' : '';
             <td><?php echo formate_number($ranking[$allyName]['number_member']); ?></td>
             <?php foreach ($categories as $category => $label):
                 $rawPoints = $ranking[$allyName][$category]['points'] ?? null;
-                $points = isset($rawPoints) ? formate_number($rawPoints) : '&nbsp;';
-                $perMember = isset($rawPoints) && $ranking[$allyName]['number_member'] > 0 ? formate_number($rawPoints / $ranking[$allyName]['number_member']) : '&nbsp;';
-                $rank = isset($ranking[$allyName][$category]['rank']) ? formate_number($ranking[$allyName][$category]['rank']) : '&nbsp;';
+                $points = isset($rawPoints) ? formate_number($rawPoints) : $emptyCell;
+                $perMember = isset($rawPoints) && $ranking[$allyName]['number_member'] > 0 ? formate_number($rawPoints / $ranking[$allyName]['number_member']) : $emptyCell;
+                $rank = isset($ranking[$allyName][$category]['rank']) ? formate_number($ranking[$allyName][$category]['rank']) : $emptyCell;
             ?>
                 <td class="<?php echo $activeClasses[$category]; ?>"><?php echo $points; ?><br>(<span class="og-highlight"><?php echo $perMember; ?></span>)</td>
                 <td class="table-ranking-td-subrank <?php echo $activeClasses[$category]; ?>"><span class="ranking-subrank-number"><?php echo $rank; ?></span></td>

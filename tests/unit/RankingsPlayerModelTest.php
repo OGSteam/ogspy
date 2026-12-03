@@ -250,4 +250,30 @@ class RankingsPlayerModelTest extends TestCase
         $this->assertStringContainsString('`achievement`.`points`', $capturedQuery);
         $this->assertStringContainsString('WHERE `selected`.`datadate`', $capturedQuery);
     }
+
+    public function testGetAllRanktableByDateMapsLifeformAndAchievementRows(): void
+    {
+        $dbRow = [42, 'Picard', 'Borg Collective'];
+        for ($category = 1; $category <= 13; $category++) {
+            $dbRow[] = $category;
+            $dbRow[] = $category * 1000;
+        }
+
+        $mockDb = $this->createMock(MockRankingsPlayerDatabase::class);
+        $mockDb->method('sql_escape_string')->willReturnArgument(0);
+        $mockDb->method('sql_query')->willReturn(true);
+        $mockDb->method('sql_fetch_row')->willReturnOnConsecutiveCalls($dbRow, false);
+        $GLOBALS['db'] = $mockDb;
+
+        $result = (new Rankings_Player_Model())->get_all_ranktable_bydate(1735340400, 1, 100, 'lifeform');
+
+        $this->assertCount(1, $result);
+        $this->assertSame(42, $result[0]['postion']);
+        $this->assertSame('Picard', $result[0]['player_name']);
+        $this->assertSame(9, $result[0]['lifeform_rank']);
+        $this->assertSame(10000, $result[0]['lifeform_eco_pts']);
+        $this->assertSame(11, $result[0]['lifeform_technology_rank']);
+        $this->assertSame(12000, $result[0]['lifeform_discovery_pts']);
+        $this->assertSame(13, $result[0]['achievement_rank']);
+    }
 }
