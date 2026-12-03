@@ -10,6 +10,7 @@ if (!defined('IN_SPYOGAME')) {
 
 foreach ([
     'TABLE_USER_BUILDING' => 'ogspy_game_astro_object',
+    'TABLE_GAME_ASTRO_OBJECT_BUILDING' => 'ogspy_game_astro_object_building',
     'TABLE_GAME_POSITION' => 'ogspy_game_position',
     'TABLE_USER' => 'ogspy_user',
     'TABLE_GAME_PLAYER' => 'ogspy_game_player',
@@ -89,6 +90,14 @@ class AstroObjectModelTest extends TestCase
             $db->queries[0]
         );
         $this->assertStringContainsString("moon.`type` = 'moon'", $db->queries[0]);
+        $this->assertStringContainsString(
+            "LEFT JOIN ogspy_game_astro_object_building uni_building ON uni_building.`astro_object_id` = uni.`id`",
+            $db->queries[0]
+        );
+        $this->assertStringContainsString(
+            "LEFT JOIN ogspy_game_astro_object_building moon_building ON moon_building.`astro_object_id` = moon.`id`",
+            $db->queries[0]
+        );
         $this->assertStringContainsString("WHERE uni.`type` = 'planet'", $db->queries[0]);
         $this->assertStringContainsString("position.`galaxy` BETWEEN 1 AND 2", $db->queries[0]);
         $this->assertStringContainsString('LIMIT 0, 30', $db->queries[1]);
@@ -128,6 +137,7 @@ class AstroObjectModelTest extends TestCase
         $this->assertSame('moon', $result['planets'][0]['type']);
         $this->assertStringContainsString("WHERE uni.`type` = 'moon'", $db->queries[0]);
         $this->assertStringNotContainsString('ogspy_game_astro_object moon', $db->queries[0]);
+        $this->assertStringContainsString('uni_building.`Pha`', $db->queries[1]);
     }
 
     public function testSpiedSearchUsesActiveReportsAtThePositionWithoutMultiplyingResults(): void
