@@ -37,6 +37,15 @@ foreach ([
     'TABLE_RANK_PLAYER_MILITARY_LOOSE'    => 'ogspy_game_rank_player_military_loose',
     'TABLE_RANK_PLAYER_MILITARY_DESTRUCT' => 'ogspy_game_rank_player_military_destruct',
     'TABLE_RANK_PLAYER_HONOR'             => 'ogspy_game_rank_player_honor',
+    'TABLE_RANK_PLAYER_LIFEFORM'          => 'ogspy_game_rank_player_lifeform',
+    'TABLE_RANK_PLAYER_LIFEFORM_ECO'      => 'ogspy_game_rank_player_lifeform_economics',
+    'TABLE_RANK_PLAYER_LIFEFORM_TECHNOLOGY' => 'ogspy_game_rank_player_lifeform_technology',
+    'TABLE_RANK_PLAYER_LIFEFORM_DISCOVERY' => 'ogspy_game_rank_player_lifeform_discovery',
+    'TABLE_RANK_PLAYER_ACHIEVEMENT'       => 'ogspy_game_rank_player_achievement',
+    'TABLE_RANK_ALLY_LIFEFORM'            => 'ogspy_game_rank_ally_lifeform',
+    'TABLE_RANK_ALLY_LIFEFORM_ECO'        => 'ogspy_game_rank_ally_lifeform_economics',
+    'TABLE_RANK_ALLY_LIFEFORM_TECHNOLOGY' => 'ogspy_game_rank_ally_lifeform_technology',
+    'TABLE_RANK_ALLY_LIFEFORM_DISCOVERY'  => 'ogspy_game_rank_ally_lifeform_discovery',
 ] as $name => $value) {
     if (!defined($name)) {
         define($name, $value);

@@ -21,7 +21,7 @@ class Rankings_Ally_Model extends Rankings_Model
     {
         parent::__construct();
 
-        $this->rank_tables = array(TABLE_RANK_ALLY_POINTS, TABLE_RANK_ALLY_ECO, TABLE_RANK_ALLY_TECHNOLOGY, TABLE_RANK_ALLY_MILITARY, TABLE_RANK_ALLY_MILITARY_BUILT, TABLE_RANK_ALLY_MILITARY_LOOSE, TABLE_RANK_ALLY_MILITARY_DESTRUCT, TABLE_RANK_ALLY_HONOR);
+        $this->rank_tables = array(TABLE_RANK_ALLY_POINTS, TABLE_RANK_ALLY_ECO, TABLE_RANK_ALLY_TECHNOLOGY, TABLE_RANK_ALLY_MILITARY, TABLE_RANK_ALLY_MILITARY_BUILT, TABLE_RANK_ALLY_MILITARY_LOOSE, TABLE_RANK_ALLY_MILITARY_DESTRUCT, TABLE_RANK_ALLY_HONOR, TABLE_RANK_ALLY_LIFEFORM, TABLE_RANK_ALLY_LIFEFORM_ECO, TABLE_RANK_ALLY_LIFEFORM_TECHNOLOGY, TABLE_RANK_ALLY_LIFEFORM_DISCOVERY);
         $this->rank_tables_sql_table = array("rank", "ally", "number_member", "points", "user_name");
         $this->rank_table_ref = array('general', 'eco', 'techno', 'military', 'military_b', 'military_l', 'military_d', 'honor');
     }

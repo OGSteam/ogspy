@@ -49,6 +49,10 @@ DROP TABLE IF EXISTS
     `ogspy_game_rank_ally_military_destruct`,
     `ogspy_game_rank_ally_honor`,
     `ogspy_game_rank_ally_points`,
+    `ogspy_game_rank_ally_lifeform`,
+    `ogspy_game_rank_ally_lifeform_economics`,
+    `ogspy_game_rank_ally_lifeform_technology`,
+    `ogspy_game_rank_ally_lifeform_discovery`,
     `ogspy_game_rank_player_economics`,
     `ogspy_game_rank_player_technology`,
     `ogspy_game_rank_player_military`,
@@ -56,7 +60,12 @@ DROP TABLE IF EXISTS
     `ogspy_game_rank_player_military_loose`,
     `ogspy_game_rank_player_military_destruct`,
     `ogspy_game_rank_player_honor`,
-    `ogspy_game_rank_player_points`;
+    `ogspy_game_rank_player_points`,
+    `ogspy_game_rank_player_lifeform`,
+    `ogspy_game_rank_player_lifeform_economics`,
+    `ogspy_game_rank_player_lifeform_technology`,
+    `ogspy_game_rank_player_lifeform_discovery`,
+    `ogspy_game_rank_player_achievement`;
 
 -- -----------------------------------------------------------------------------
 -- Partie OGSpy
@@ -1020,6 +1029,18 @@ CREATE TABLE ogspy_game_rank_player_points
     KEY `datadate` (`datadate`, `player_id`)
 ) DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_bin;
+
+-- Lifeform and achievement rankings use the same row formats as regular rankings.
+CREATE TABLE ogspy_game_rank_ally_lifeform LIKE ogspy_game_rank_ally_points;
+CREATE TABLE ogspy_game_rank_ally_lifeform_economics LIKE ogspy_game_rank_ally_points;
+CREATE TABLE ogspy_game_rank_ally_lifeform_technology LIKE ogspy_game_rank_ally_points;
+CREATE TABLE ogspy_game_rank_ally_lifeform_discovery LIKE ogspy_game_rank_ally_points;
+
+CREATE TABLE ogspy_game_rank_player_lifeform LIKE ogspy_game_rank_player_points;
+CREATE TABLE ogspy_game_rank_player_lifeform_economics LIKE ogspy_game_rank_player_points;
+CREATE TABLE ogspy_game_rank_player_lifeform_technology LIKE ogspy_game_rank_player_points;
+CREATE TABLE ogspy_game_rank_player_lifeform_discovery LIKE ogspy_game_rank_player_points;
+CREATE TABLE ogspy_game_rank_player_achievement LIKE ogspy_game_rank_player_points;
 --
 -- Structure de la table `ogspy_game_fleet`
 --
