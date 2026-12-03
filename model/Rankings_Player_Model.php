@@ -17,6 +17,8 @@ use Ogsteam\Ogspy\Model\Rankings_Model;
 
 class Rankings_Player_Model extends Rankings_Model
 {
+    private const LEFT_JOIN = ' LEFT JOIN ';
+
     public function __construct()
     {
         parent::__construct();
@@ -33,10 +35,12 @@ class Rankings_Player_Model extends Rankings_Model
             (int)$higher_rank,
             (int)$lower_rank,
             $ref,
-            'player_id',
-            ['player_name' => '`player`.`name` AS player_name', 'ally_name' => '`ally`.`name` AS ally_name'],
-            ' LEFT JOIN ' . TABLE_GAME_PLAYER . ' AS `player` ON `selected`.`player_id` = `player`.`id`'
-                . ' LEFT JOIN ' . TABLE_GAME_ALLY . ' AS `ally` ON `player`.`ally_id` = `ally`.`id`'
+            [
+                'entityIdColumn' => 'player_id',
+                'identityColumns' => ['player_name' => '`player`.`name` AS player_name', 'ally_name' => '`ally`.`name` AS ally_name'],
+                'identityJoins' => self::LEFT_JOIN . TABLE_GAME_PLAYER . ' AS `player` ON `selected`.`player_id` = `player`.`id`'
+                    . self::LEFT_JOIN . TABLE_GAME_ALLY . ' AS `ally` ON `player`.`ally_id` = `ally`.`id`',
+            ]
         );
     }
 

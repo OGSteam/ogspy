@@ -49,17 +49,17 @@ final class RankingViewDatabase
     private bool $rankingReturned = false;
     private bool $dateReturned = false;
 
-    public function sql_query(string $query): string
+    public function sql_query(string $query): string // NOSONAR - mirrors the legacy database adapter API
     {
         return $query;
     }
 
-    public function sql_escape_string(string $value): string
+    public function sql_escape_string(string $value): string // NOSONAR - mirrors the legacy database adapter API
     {
         return $value;
     }
 
-    public function sql_fetch_row(string $query): array|false
+    public function sql_fetch_row(string $query): array|false // NOSONAR - mirrors the legacy database adapter API
     {
         if (str_contains($query, 'MAX(`rank`)')) {
             return [100];
@@ -79,7 +79,7 @@ final class RankingViewDatabase
         return $row;
     }
 
-    public function sql_fetch_assoc(string $query): array|false
+    public function sql_fetch_assoc(): array|false // NOSONAR - mirrors the legacy database adapter API
     {
         if ($this->dateReturned) {
             return false;
@@ -109,9 +109,9 @@ final class RankingLifeformViewTest extends TestCase
 
     public function testCategoryFamiliesMatchOgameRankings(): void
     {
-        $player = ranking_get_categories('lifeform', $this->lang, true);
-        $alliance = ranking_get_categories('lifeform', $this->lang, false);
-        $classic = ranking_get_categories('classic', $this->lang, false);
+        $player = rankingGetCategories('lifeform', $this->lang, true);
+        $alliance = rankingGetCategories('lifeform', $this->lang, false);
+        $classic = rankingGetCategories('classic', $this->lang, false);
 
         self::assertSame(['lifeform', 'lifeform_eco', 'lifeform_technology', 'lifeform_discovery', 'achievement'], array_keys($player));
         self::assertSame(['lifeform', 'lifeform_eco', 'lifeform_technology', 'lifeform_discovery'], array_keys($alliance));
@@ -120,13 +120,14 @@ final class RankingLifeformViewTest extends TestCase
 
     public function testLinksAndControlsPreserveTheSelectedFamily(): void
     {
-        $categories = ranking_get_categories('lifeform', $this->lang, true);
-        [$links, $classes] = ranking_get_links($categories, 'lifeform', 'player', 'lifeform_eco');
+        $categories = rankingGetCategories('lifeform', $this->lang, true);
+        [$links, $classes] = rankingGetLinks($categories, 'lifeform', 'player', 'lifeform_eco');
         self::assertStringContainsString('family=lifeform', $links['lifeform_eco']);
         self::assertSame('active-rank', $classes['lifeform_eco']);
 
         ob_start();
-        ranking_render_controls('player', 'lifeform', 'lifeform_eco', 1, [1735340400], 101, 1735340400,
+        rankingRenderControls(['view' => 'player', 'family' => 'lifeform', 'orderBy' => 'lifeform_eco',
+            'interval' => 1, 'availableDates' => [1735340400], 'maxRank' => 101, 'dataDate' => 1735340400],
             ['admin' => 1, 'coadmin' => 0, 'management_ranking' => 0], $this->lang);
         $html = (string)ob_get_clean();
         self::assertStringContainsString('name="family" value="lifeform"', $html);
@@ -175,7 +176,7 @@ final class RankingLifeformViewTest extends TestCase
         $rankingFamily = 'lifeform';
 
         ob_start();
-        include dirname(__DIR__, 2) . '/views/ranking_' . $view . '.php';
+        include dirname(__DIR__, 2) . '/views/ranking_' . $view . '.php'; // NOSONAR - each view must render independently in this test
         return (string)ob_get_clean();
     }
 }

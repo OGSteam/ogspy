@@ -110,10 +110,12 @@ class Rankings_Ally_Model extends Rankings_Model
             (int)$higher_rank,
             (int)$lower_rank,
             $ref,
-            'ally_id',
-            ['ally_name' => '`ally`.`name` AS ally_name', 'member' => '`selected`.`number_member`'],
-            ' LEFT JOIN ' . TABLE_GAME_ALLY . ' AS `ally` ON `ally`.`id` = `selected`.`ally_id`',
-            true
+            [
+                'entityIdColumn' => 'ally_id',
+                'identityColumns' => ['ally_name' => '`ally`.`name` AS ally_name', 'member' => '`selected`.`number_member`'],
+                'identityJoins' => ' LEFT JOIN ' . TABLE_GAME_ALLY . ' AS `ally` ON `ally`.`id` = `selected`.`ally_id`',
+                'calculatePerMember' => true,
+            ]
         );
     }
 }

@@ -36,11 +36,10 @@ abstract class Rankings_Model extends Model_Abstract
         int $higherRank,
         int $lowerRank,
         string $reference,
-        string $entityIdColumn,
-        array $identityColumns,
-        string $identityJoins,
-        bool $calculatePerMember = false
+        array $definition
     ): array {
+        $entityIdColumn = $definition['entityIdColumn'];
+        $identityColumns = $definition['identityColumns'];
         $reference = $this->db->sql_escape_string($reference);
         $categories = array_combine($this->rank_table_ref, $this->rank_tables);
         if (!isset($categories[$reference])) {
@@ -54,7 +53,7 @@ abstract class Rankings_Model extends Model_Abstract
         }
 
         $request = 'SELECT ' . implode(', ', $select) . " FROM `{$categories[$reference]}` AS `selected`";
-        $request .= $identityJoins;
+        $request .= $definition['identityJoins'];
         foreach ($categories as $alias => $table) {
             $request .= " LEFT JOIN `{$table}` AS `{$alias}` ON `selected`.`{$entityIdColumn}` = `{$alias}`.`{$entityIdColumn}` AND `{$alias}`.`datadate` = '{$datadate}'";
         }
@@ -64,27 +63,33 @@ abstract class Rankings_Model extends Model_Abstract
 
         $result = $this->db->sql_query($request);
         $rankingContent = [];
-        $outputAliases = ['techno' => 'tech', 'military' => 'mil', 'military_b' => 'milb', 'military_l' => 'mill', 'military_d' => 'mild', 'honor' => 'milh'];
         while (($rowData = $this->db->sql_fetch_row($result)) !== false && $rowData !== null) {
-            $entry = ['postion' => array_shift($rowData)];
-            foreach (array_keys($identityColumns) as $identity) {
-                $entry[$identity] = array_shift($rowData);
-            }
-            foreach (array_keys($categories) as $alias) {
-                $outputAlias = $outputAliases[$alias] ?? $alias;
-                $pointsKey = $outputAlias . '_pts';
-                $entry[$outputAlias . '_rank'] = array_shift($rowData);
-                $entry[$pointsKey] = array_shift($rowData);
-                if ($calculatePerMember) {
-                    $entry[$pointsKey . '_mb'] = is_numeric($entry[$pointsKey]) && $entry['member'] > 0
-                        ? (int)($entry[$pointsKey] / $entry['member'])
-                        : null;
-                }
-            }
-            $rankingContent[] = $entry;
+            $rankingContent[] = $this->mapRankingRow($rowData, array_keys($categories), array_keys($identityColumns), $definition['calculatePerMember'] ?? false);
         }
 
         return $rankingContent;
+    }
+
+    private function mapRankingRow(array $rowData, array $categories, array $identities, bool $calculatePerMember): array
+    {
+        $entry = ['postion' => array_shift($rowData)];
+        foreach ($identities as $identity) {
+            $entry[$identity] = array_shift($rowData);
+        }
+
+        $outputAliases = ['techno' => 'tech', 'military' => 'mil', 'military_b' => 'milb', 'military_l' => 'mill', 'military_d' => 'mild', 'honor' => 'milh'];
+        foreach ($categories as $alias) {
+            $outputAlias = $outputAliases[$alias] ?? $alias;
+            $pointsKey = $outputAlias . '_pts';
+            $entry[$outputAlias . '_rank'] = array_shift($rowData);
+            $entry[$pointsKey] = array_shift($rowData);
+            if ($calculatePerMember) {
+                $entry[$pointsKey . '_mb'] = is_numeric($entry[$pointsKey]) && $entry['member'] > 0
+                    ? (int)($entry[$pointsKey] / $entry['member'])
+                    : null;
+            }
+        }
+        return $entry;
     }
     /**
      * Selection of the max rank for définir la taille des tableaux parmi tous the classements

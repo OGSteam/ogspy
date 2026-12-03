@@ -4,7 +4,7 @@ if (!defined('IN_SPYOGAME')) {
     die('Hacking attempt');
 }
 
-function ranking_get_categories(string $family, array $lang, bool $includeAchievements): array
+function rankingGetCategories(string $family, array $lang, bool $includeAchievements): array
 {
     if ($family !== 'lifeform') {
         return [
@@ -31,7 +31,7 @@ function ranking_get_categories(string $family, array $lang, bool $includeAchiev
     return $categories;
 }
 
-function ranking_get_links(array $categories, string $family, string $view, string $orderBy): array
+function rankingGetLinks(array $categories, string $family, string $view, string $orderBy): array
 {
     $links = [];
     $activeClasses = [];
@@ -44,27 +44,23 @@ function ranking_get_links(array $categories, string $family, string $view, stri
     return [$links, $activeClasses];
 }
 
-function ranking_render_controls(
-    string $view,
-    string $family,
-    string $orderBy,
-    int $interval,
-    array $availableDates,
-    int $maxRank,
-    int $dataDate,
+function rankingRenderControls(
+    array $context,
     array $userData,
     array $lang
 ): void {
+    ['view' => $view, 'family' => $family, 'orderBy' => $orderBy, 'interval' => $interval,
+        'availableDates' => $availableDates, 'maxRank' => $maxRank, 'dataDate' => $dataDate] = $context;
     $dateSelected = $dataDate > 0 ? date('d M Y H', $dataDate) . 'h' : '';
     ?>
     <table class="og-table"><thead><tr><th>
         <form method="POST" action="index.php">
             <input type="hidden" name="action" value="ranking"><input type="hidden" name="view" value="<?php echo $view; ?>">
             <input type="hidden" name="family" value="<?php echo $family; ?>"><input type="hidden" name="order_by" value="<?php echo $orderBy; ?>">
-            <select name="date" onchange="this.form.submit();">
+            <label for="ranking-date">Date</label><select id="ranking-date" name="date" onchange="this.form.submit();">
                 <?php foreach ($availableDates as $value): ?><option value="<?php echo $value; ?>" <?php echo $dataDate === (int)$value ? 'selected' : ''; ?>><?php echo date('d M Y H', $value); ?>h</option><?php endforeach; ?>
             </select>
-            <select name="interval" onchange="this.form.submit();">
+            <label for="ranking-interval">Interval</label><select id="ranking-interval" name="interval" onchange="this.form.submit();">
                 <?php for ($i = 1; $i <= $maxRank; $i += 100): ?><option value="<?php echo $i; ?>" <?php echo $interval === $i ? 'selected' : ''; ?>><?php echo $i . ' - ' . ($i + 99); ?></option><?php endfor; ?>
             </select>
         </form>

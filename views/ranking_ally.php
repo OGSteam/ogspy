@@ -9,11 +9,13 @@ require_once __DIR__ . '/ranking_shared.php';
 list($order, $ranking, $ranking_available, $maxrank) = galaxy_show_ranking_ally();
 $orderBy = $pub_order_by;
 $interval = $pub_interval;
-$categories = ranking_get_categories($rankingFamily, $lang, false);
-[$links, $activeClasses] = ranking_get_links($categories, $rankingFamily, 'ally', $orderBy);
+$categories = rankingGetCategories($rankingFamily, $lang, false);
+[$links, $activeClasses] = rankingGetLinks($categories, $rankingFamily, 'ally', $orderBy);
 $datadate = (int)($pub_date ?? ($ranking_available[0] ?? 0));
 $emptyCell = '&nbsp;';
-ranking_render_controls('ally', $rankingFamily, $orderBy, (int)$interval, $ranking_available, (int)$maxrank, $datadate, $user_data, $lang);
+rankingRenderControls(['view' => 'ally', 'family' => $rankingFamily, 'orderBy' => $orderBy,
+    'interval' => (int)$interval, 'availableDates' => $ranking_available, 'maxRank' => (int)$maxrank,
+    'dataDate' => $datadate], $user_data, $lang);
 ?>
 
 <table class="og-table og-full-table og-table-ranking">
