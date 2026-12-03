@@ -30,6 +30,15 @@ foreach ([
     'TABLE_RANK_PLAYER_MILITARY_LOOSE'    => 'ogspy_game_rank_player_military_loose',
     'TABLE_RANK_PLAYER_MILITARY_DESTRUCT' => 'ogspy_game_rank_player_military_destruct',
     'TABLE_RANK_PLAYER_HONOR'             => 'ogspy_game_rank_player_honor',
+    'TABLE_RANK_PLAYER_LIFEFORM'          => 'ogspy_game_rank_player_lifeform',
+    'TABLE_RANK_PLAYER_LIFEFORM_ECO'      => 'ogspy_game_rank_player_lifeform_economics',
+    'TABLE_RANK_PLAYER_LIFEFORM_TECHNOLOGY' => 'ogspy_game_rank_player_lifeform_technology',
+    'TABLE_RANK_PLAYER_LIFEFORM_DISCOVERY' => 'ogspy_game_rank_player_lifeform_discovery',
+    'TABLE_RANK_PLAYER_ACHIEVEMENT'       => 'ogspy_game_rank_player_achievement',
+    'TABLE_RANK_ALLY_LIFEFORM'            => 'ogspy_game_rank_ally_lifeform',
+    'TABLE_RANK_ALLY_LIFEFORM_ECO'        => 'ogspy_game_rank_ally_lifeform_economics',
+    'TABLE_RANK_ALLY_LIFEFORM_TECHNOLOGY' => 'ogspy_game_rank_ally_lifeform_technology',
+    'TABLE_RANK_ALLY_LIFEFORM_DISCOVERY'  => 'ogspy_game_rank_ally_lifeform_discovery',
 ] as $name => $value) {
     if (!defined($name)) {
         define($name, $value);
@@ -220,5 +229,56 @@ class RankingsPlayerModelTest extends TestCase
         $this->assertStringContainsString('`general`.`rank`', $capturedQuery,
             'Invalid ref must be replaced with general');
         $this->assertStringNotContainsString('invalid_ref', $capturedQuery);
+    }
+
+    public function testLifeformRankingCanBeTheIndependentDateQuerySource(): void
+    {
+        $capturedQuery = '';
+        $mockDb = $this->createMock(MockRankingsPlayerDatabase::class);
+        $mockDb->method('sql_escape_string')->willReturnArgument(0);
+        $mockDb->method('sql_query')->willReturnCallback(function ($query) use (&$capturedQuery) {
+            $capturedQuery = $query;
+            return true;
+        });
+        $mockDb->method('sql_fetch_row')->willReturn(false);
+        $GLOBALS['db'] = $mockDb;
+
+        (new Rankings_Player_Model())->get_all_ranktable_bydate(1735340400, 1, 100, 'lifeform_discovery');
+
+        $this->assertStringContainsString('FROM `ogspy_game_rank_player_lifeform_discovery` AS `selected`', $capturedQuery);
+        $this->assertStringContainsString('`lifeform_discovery`.`points`', $capturedQuery);
+        $this->assertStringContainsString('`achievement`.`points`', $capturedQuery);
+        $this->assertStringContainsString('WHERE `selected`.`datadate`', $capturedQuery);
+    }
+
+    public function testGetAllRanktableByDateMapsLifeformAndAchievementRows(): void
+    {
+        $dbRow = [42, 'Picard', 'Borg Collective'];
+        for ($category = 1; $category <= 13; $category++) {
+            $dbRow[] = $category;
+            $dbRow[] = $category * 1000;
+        }
+        $mysqliBothRow = [];
+        foreach ($dbRow as $column => $value) {
+            $mysqliBothRow[$column] = $value;
+            $mysqliBothRow['column_' . $column] = $value;
+        }
+
+        $mockDb = $this->createMock(MockRankingsPlayerDatabase::class);
+        $mockDb->method('sql_escape_string')->willReturnArgument(0);
+        $mockDb->method('sql_query')->willReturn(true);
+        $mockDb->method('sql_fetch_row')->willReturnOnConsecutiveCalls($mysqliBothRow, false);
+        $GLOBALS['db'] = $mockDb;
+
+        $result = (new Rankings_Player_Model())->get_all_ranktable_bydate(1735340400, 1, 100, 'lifeform');
+
+        $this->assertCount(1, $result);
+        $this->assertSame(42, $result[0]['postion']);
+        $this->assertSame('Picard', $result[0]['player_name']);
+        $this->assertSame(9, $result[0]['lifeform_rank']);
+        $this->assertSame(10000, $result[0]['lifeform_eco_pts']);
+        $this->assertSame(11, $result[0]['lifeform_technology_rank']);
+        $this->assertSame(12000, $result[0]['lifeform_discovery_pts']);
+        $this->assertSame(13, $result[0]['achievement_rank']);
     }
 }

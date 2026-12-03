@@ -30,6 +30,70 @@ abstract class Rankings_Model extends Model_Abstract
     {
         return $this->rank_table_ref;
     }
+
+    protected function getRankingsByDate(
+        int $datadate,
+        int $higherRank,
+        int $lowerRank,
+        string $reference,
+        array $definition
+    ): array {
+        $entityIdColumn = $definition['entityIdColumn'];
+        $identityColumns = $definition['identityColumns'];
+        $reference = $this->db->sql_escape_string($reference);
+        $categories = array_combine($this->rank_table_ref, $this->rank_tables);
+        if (!isset($categories[$reference])) {
+            $reference = 'general';
+        }
+
+        $select = array_merge(['`selected`.`rank`'], array_values($identityColumns));
+        foreach (array_keys($categories) as $alias) {
+            $select[] = "`{$alias}`.`rank`";
+            $select[] = "`{$alias}`.`points`";
+        }
+
+        $request = 'SELECT ' . implode(', ', $select) . " FROM `{$categories[$reference]}` AS `selected`";
+        $request .= $definition['identityJoins'];
+        foreach ($categories as $alias => $table) {
+            $request .= " LEFT JOIN `{$table}` AS `{$alias}` ON `selected`.`{$entityIdColumn}` = `{$alias}`.`{$entityIdColumn}` AND `{$alias}`.`datadate` = '{$datadate}'";
+        }
+        $request .= " WHERE `selected`.`datadate` = '{$datadate}'";
+        $request .= " AND `selected`.`rank` >= '{$higherRank}' AND `selected`.`rank` <= '{$lowerRank}'";
+        $request .= ' ORDER BY `selected`.`rank` ASC';
+
+        $result = $this->db->sql_query($request);
+        $rankingContent = [];
+        while (($rowData = $this->db->sql_fetch_row($result)) !== false && $rowData !== null) {
+            $rankingContent[] = $this->mapRankingRow($rowData, array_keys($categories), array_keys($identityColumns), $definition['calculatePerMember'] ?? false);
+        }
+
+        return $rankingContent;
+    }
+
+    private function mapRankingRow(array $rowData, array $categories, array $identities, bool $calculatePerMember): array
+    {
+        // sql_fetch_row() currently wraps mysqli::fetch_array() (MYSQLI_BOTH), so keep only
+        // the numeric half before consuming the row sequentially.
+        $rowData = array_values(array_filter($rowData, is_int(...), ARRAY_FILTER_USE_KEY));
+        $entry = ['postion' => array_shift($rowData)];
+        foreach ($identities as $identity) {
+            $entry[$identity] = array_shift($rowData);
+        }
+
+        $outputAliases = ['techno' => 'tech', 'military' => 'mil', 'military_b' => 'milb', 'military_l' => 'mill', 'military_d' => 'mild', 'honor' => 'milh'];
+        foreach ($categories as $alias) {
+            $outputAlias = $outputAliases[$alias] ?? $alias;
+            $pointsKey = $outputAlias . '_pts';
+            $entry[$outputAlias . '_rank'] = array_shift($rowData);
+            $entry[$pointsKey] = array_shift($rowData);
+            if ($calculatePerMember) {
+                $entry[$pointsKey . '_mb'] = is_numeric($entry[$pointsKey]) && $entry['member'] > 0
+                    ? (int)($entry[$pointsKey] / $entry['member'])
+                    : null;
+            }
+        }
+        return $entry;
+    }
     /**
      * Selection of the max rank for définir la taille des tableaux parmi tous the classements
      * @return mixed
