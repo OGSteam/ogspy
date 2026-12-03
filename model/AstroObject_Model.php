@@ -97,6 +97,7 @@ class AstroObject_Model extends Model_Abstract
             $this->db->sql_query("DELETE FROM " . TABLE_PARSEDSPY . " WHERE `astro_object_id` IN ($idList)");
 
             foreach ([
+                TABLE_GAME_ASTRO_OBJECT_BUILDING,
                 TABLE_GAME_LIFEFORM_BUILDING,
                 TABLE_GAME_LIFEFORM_RESEARCH,
                 TABLE_GAME_LIFEFORM_RESOURCE,

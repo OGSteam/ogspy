@@ -1,6 +1,7 @@
 <?php
 
 use Ogsteam\Ogspy\Model\Combat_Report_Model;
+use Ogsteam\Ogspy\Model\AstroObject_Model;
 use Ogsteam\Ogspy\Model\Player_Building_Model;
 use Ogsteam\Ogspy\Model\Player_Defense_Model;
 use Ogsteam\Ogspy\Model\Player_Lifeform_Model;
