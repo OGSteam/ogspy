@@ -48,11 +48,13 @@ final class AstroObjectQueriesIntegrationTest extends TestCase
         $db->sql_query("INSERT INTO ogspy_user (id, name) VALUES (90, 'Observer')");
         $db->sql_query('INSERT INTO ogspy_game_position (id, galaxy, system, `row`) VALUES (51, 2, 8, 4), (52, 2, 9, 6), (53, 3, 8, 4)');
         $db->sql_query("INSERT INTO ogspy_game_astro_object
-            (id, external_id, position_id, type, name, player_id, Pha, PoSa, Silo, last_update, last_update_moon, last_update_user_id)
-            VALUES (101, 901, 51, 'planet', 'Planet', 31, 0, 0, 5, 200, 0, 90),
-                   (207, 902, 51, 'moon', 'Moon', 31, 6, 1, 0, 0, 260, 90),
-                   (308, 903, 52, 'planet', 'Neighbour', 32, 0, 0, 0, 300, 0, 90),
-                   (409, 904, 53, 'planet', 'Distant', 32, 0, 0, 0, 400, 0, 90)");
+            (id, external_id, position_id, type, name, player_id, last_update, last_update_moon, last_update_user_id)
+            VALUES (101, 901, 51, 'planet', 'Planet', 31, 200, 0, 90),
+                   (207, 902, 51, 'moon', 'Moon', 31, 0, 260, 90),
+                   (308, 903, 52, 'planet', 'Neighbour', 32, 300, 0, 90),
+                   (409, 904, 53, 'planet', 'Distant', 32, 400, 0, 90)");
+        $db->sql_query('INSERT INTO ogspy_game_astro_object_building (astro_object_id, Pha, PoSa, Silo)
+            VALUES (101, 0, 0, 5), (207, 6, 1, 0), (308, 0, 0, 0), (409, 0, 0, 0)');
     }
 
     protected function tearDown(): void

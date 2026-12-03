@@ -13,6 +13,9 @@ if (!defined('TABLE_USER_BUILDING')) {
 if (!defined('TABLE_GAME_POSITION')) {
     define('TABLE_GAME_POSITION', 'ogspy_game_position');
 }
+if (!defined('TABLE_GAME_ASTRO_OBJECT_BUILDING')) {
+    define('TABLE_GAME_ASTRO_OBJECT_BUILDING', 'ogspy_game_astro_object_building');
+}
 
 require_once dirname(__DIR__, 2) . '/includes/player.php';
 
@@ -42,7 +45,11 @@ class AnomalyScannerBuildingTest extends TestCase
 
         (new Player_Building_Model())->select_player_building_list(42);
 
-        $this->assertStringContainsString('`Scanner`', $database->query);
+        $this->assertStringContainsString('building.`Scanner`', $database->query);
+        $this->assertStringContainsString(
+            'INNER JOIN ogspy_game_astro_object_building building ON building.`astro_object_id` = object.`id`',
+            $database->query
+        );
     }
 
     public function testScannerLevelsCountAsUsedPlanetFields(): void

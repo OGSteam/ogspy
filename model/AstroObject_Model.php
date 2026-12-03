@@ -212,8 +212,8 @@ class AstroObject_Model extends Model_Abstract
                     position.`system`,
                     position.`row`,
                     p.`name` AS planet_name,
-                    p.`Pha` AS phalanx,
-                    p.`PoSa` AS gate,
+                    building.`Pha` AS phalanx,
+                    building.`PoSa` AS gate,
                     p.`last_update` AS planet_last_update,
                     p.`last_update_user_id`,
                     u.name AS last_update_user_name,
@@ -226,6 +226,7 @@ class AstroObject_Model extends Model_Abstract
                     ga.`tag` AS ally_tag
                 FROM `" . TABLE_USER_BUILDING . "` p
                 INNER JOIN `" . TABLE_GAME_POSITION . "` position ON position.`id` = p.`position_id`
+                LEFT JOIN `" . TABLE_GAME_ASTRO_OBJECT_BUILDING . "` building ON building.`astro_object_id` = p.`id`
                 LEFT JOIN `" . TABLE_GAME_PLAYER . "` gp ON gp.`id` = p.`player_id`
                 LEFT JOIN `" . TABLE_GAME_ALLY . "` ga ON ga.`id` = gp.`ally_id`
                 LEFT JOIN `" . TABLE_USER . "` u ON u.`id` = p.`last_update_user_id`
@@ -261,9 +262,10 @@ class AstroObject_Model extends Model_Abstract
             }
         }
         // 2. Fetch Moons in the same range
-        $moon_request = "SELECT position.`galaxy`, position.`system`, position.`row`, moon.`name` AS moon_name, moon.`Pha` AS phalanx_level, moon.`PoSa` AS gate_level, moon.`last_update_moon` " .
+        $moon_request = "SELECT position.`galaxy`, position.`system`, position.`row`, moon.`name` AS moon_name, building.`Pha` AS phalanx_level, building.`PoSa` AS gate_level, moon.`last_update_moon` " .
             "FROM `" . TABLE_USER_BUILDING . "` moon " .
             "INNER JOIN `" . TABLE_GAME_POSITION . "` position ON position.`id` = moon.`position_id` " .
+            "LEFT JOIN `" . TABLE_GAME_ASTRO_OBJECT_BUILDING . "` building ON building.`astro_object_id` = moon.`id` " .
             "WHERE moon.`type` = 'moon' " .
             "  AND position.`galaxy` = " . $galaxy .
             "  AND position.`system` BETWEEN " . $system_down . " AND " . $system_up;
@@ -567,12 +569,13 @@ class AstroObject_Model extends Model_Abstract
      */
     public function get_phalanx(int $galaxy): array
     {
-        $req = "SELECT position.`galaxy`, position.`system`, position.`row`, ub.`Pha`, ub.`PoSa`, ub.`name`, gp.`name` AS player_name, ga.`tag` AS ally_tag
+        $req = "SELECT position.`galaxy`, position.`system`, position.`row`, building.`Pha`, building.`PoSa`, ub.`name`, gp.`name` AS player_name, ga.`tag` AS ally_tag
                 FROM " . TABLE_USER_BUILDING . " ub
                 INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = ub.`position_id`
+                INNER JOIN " . TABLE_GAME_ASTRO_OBJECT_BUILDING . " building ON building.`astro_object_id` = ub.`id`
                 LEFT JOIN " . TABLE_GAME_PLAYER . " gp ON ub.`player_id` = gp.`id`
                 LEFT JOIN " . TABLE_GAME_ALLY . " ga ON gp.`ally_id` = ga.`id`
-                WHERE position.`galaxy` = '" . $galaxy . "' AND ub.`type` = 'moon' AND ub.`Pha` > 0";
+                WHERE position.`galaxy` = '" . $galaxy . "' AND ub.`type` = 'moon' AND building.`Pha` > 0";
 
         $result = $this->db->sql_query($req);
         $data = array();
@@ -650,8 +653,8 @@ class AstroObject_Model extends Model_Abstract
         // Modifié pour inclure les champs nécessaires et les alias correspondants à get_system
         $isMoonSearch = $criteria->getIsMoon();
         $objectDetails = $isMoonSearch
-            ? "uni.`Pha`, uni.`PoSa`, uni.`last_update_moon`, NULL AS moon_id,"
-            : "COALESCE(moon.`Pha`, uni.`Pha`) AS Pha, COALESCE(moon.`PoSa`, uni.`PoSa`) AS PoSa,"
+            ? "uni_building.`Pha`, uni_building.`PoSa`, uni.`last_update_moon`, NULL AS moon_id,"
+            : "COALESCE(moon_building.`Pha`, uni_building.`Pha`) AS Pha, COALESCE(moon_building.`PoSa`, uni_building.`PoSa`) AS PoSa,"
                 . " moon.`last_update_moon`, moon.`id` AS moon_id,";
 
         $select = "SELECT uni.`type`, position.`galaxy`, position.`system`, position.`row`, " . $objectDetails .
@@ -661,9 +664,13 @@ class AstroObject_Model extends Model_Abstract
             " debris.`metal`, debris.`crystal`, debris.`deuterium`, debris.`observed_at` AS debris_observed_at";
         $moonJoin = $isMoonSearch ? '' :
             " LEFT JOIN " . TABLE_USER_BUILDING . " moon"
-            . " ON moon.`position_id` = uni.`position_id` AND moon.`type` = 'moon'";
+            . " ON moon.`position_id` = uni.`position_id` AND moon.`type` = 'moon'"
+            . " LEFT JOIN " . TABLE_GAME_ASTRO_OBJECT_BUILDING . " moon_building"
+            . " ON moon_building.`astro_object_id` = moon.`id`";
         $request = " FROM " . TABLE_USER_BUILDING . " uni"
-            . " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = uni.`position_id`" . $moonJoin .
+            . " INNER JOIN " . TABLE_GAME_POSITION . " position ON position.`id` = uni.`position_id`"
+            . " LEFT JOIN " . TABLE_GAME_ASTRO_OBJECT_BUILDING . " uni_building ON uni_building.`astro_object_id` = uni.`id`"
+            . $moonJoin .
             " LEFT JOIN " . TABLE_USER . "  user  ON uni.`last_update_user_id` = user.`id`" . // uni.last_update_user_id
             " LEFT JOIN " . TABLE_GAME_PLAYER . "  player  ON player.`id`  = uni.`player_id`" .
             " LEFT JOIN " . TABLE_GAME_ALLY . "  ally  ON ally.`id` = player.`ally_id`";
