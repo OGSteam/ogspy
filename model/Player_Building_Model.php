@@ -303,7 +303,11 @@ class Player_Building_Model  extends Model_Abstract
         $user_id = (int)$user_id;
         $aster_id = (int)$aster_id;
 
-        $request = "DELETE FROM " . TABLE_USER_BUILDING . " WHERE `player_id` = " . $user_id . " AND `id` = " . $aster_id;
-        $this->db->sql_query($request);
+        $request = "SELECT `id` FROM " . TABLE_USER_BUILDING . " WHERE `player_id` = " . $user_id . " AND `id` = " . $aster_id;
+        if (!$this->db->sql_fetch_row($this->db->sql_query($request))) {
+            return;
+        }
+
+        (new AstroObject_Model())->delete_objects([$aster_id]);
     }
 }

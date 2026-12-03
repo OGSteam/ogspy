@@ -159,8 +159,14 @@ final class AstroObjectQueriesIntegrationTest extends TestCase
         self::assertSame([], $buildings->get_owned_object_ids_for_removal(31, 901));
         $this->db->sql_query('UPDATE ogspy_game_astro_object SET player_id = 32 WHERE id = 207');
         self::assertSame([101], $buildings->get_owned_object_ids_for_removal(31, 101));
+        $this->db->sql_query('INSERT INTO ogspy_game_spy (id, astro_object_id, sender_id) VALUES (70, 101, 90)');
+        $this->db->sql_query('INSERT INTO ogspy_game_player_spy (user_id, spy_id) VALUES (90, 70)');
         $buildings->delete_user_aster(31, 101);
         self::assertEquals(['2:8:4' => 207], $buildings->get_moon_list(32));
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_spy WHERE id = 70'))[0]);
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_player_spy WHERE spy_id = 70'))[0]);
+        $buildings->delete_user_aster(32, 207);
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_position WHERE id = 51'))[0]);
     }
 
     public function testReportListsAndCountsFollowPositions(): void
@@ -190,6 +196,18 @@ final class AstroObjectQueriesIntegrationTest extends TestCase
     {
         $objects = new AstroObject_Model();
         $this->db->sql_query('INSERT INTO ogspy_game_debris_field VALUES (2, 8, 16, 100, 50, NULL, 200, 90), (2, 9, 16, 200, 50, 0, 200, 90), (3, 8, 16, 300, 50, 0, 200, 90)');
+        $this->db->sql_query('INSERT INTO ogspy_game_lifeform_building (astro_object_id, technology_id) VALUES (101, 11101), (308, 11101)');
+        $this->db->sql_query('INSERT INTO ogspy_game_lifeform_research (astro_object_id, technology_id) VALUES (308, 11201)');
+        $this->db->sql_query("INSERT INTO ogspy_game_lifeform_resource (astro_object_id, species_code) VALUES (308, 'human')");
+        $this->db->sql_query("INSERT INTO ogspy_game_lifeform_resource_history (astro_object_id, observation_day) VALUES (308, '2026-12-02')");
+        $this->db->sql_query('INSERT INTO ogspy_game_player_defense (astro_object_id) VALUES (308)');
+        $this->db->sql_query('INSERT INTO ogspy_game_player_fleet (astro_object_id) VALUES (308)');
+        $this->db->sql_query('INSERT INTO ogspy_game_spy (id, astro_object_id, sender_id) VALUES (50, 308, 90)');
+        $this->db->sql_query('INSERT INTO ogspy_game_player_spy (user_id, spy_id) VALUES (90, 50)');
+        $this->db->sql_query('INSERT INTO ogspy_game_rc (id_rc, astro_object_id) VALUES (51, 308), (60, 101)');
+        $this->db->sql_query('INSERT INTO ogspy_game_rc_round (id_rcround, id_rc, numround) VALUES (52, 51, 1), (61, 60, 1)');
+        $this->db->sql_query("INSERT INTO ogspy_game_rc_round_attack (id_rcround, player, astro_object_id) VALUES (52, 'Attacker', 101), (61, 'Removed', 308)");
+        $this->db->sql_query("INSERT INTO ogspy_game_rc_round_defense (id_rcround, player, player_id, astro_object_id) VALUES (52, 'Removed', 32, 308), (61, 'Defender', 31, 101)");
         $debris = $objects->getDebrisFields(2, 8);
         self::assertSame([16], array_keys($debris));
         self::assertSame(100, (int)$debris[16]['metal']);
@@ -201,6 +219,25 @@ final class AstroObjectQueriesIntegrationTest extends TestCase
         self::assertEquals([101, 207], array_keys((new Player_Building_Model())->select_player_building_list(31)));
         self::assertNull($objects->get_planetId_by_coordinates(2, 9, 6));
         self::assertNull($objects->get_planetId_by_coordinates(3, 8, 4));
+        foreach ([
+            'ogspy_game_lifeform_research',
+            'ogspy_game_lifeform_resource',
+            'ogspy_game_lifeform_resource_history',
+            'ogspy_game_player_defense',
+            'ogspy_game_player_fleet',
+            'ogspy_game_spy',
+        ] as $table) {
+            self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query(
+                "SELECT COUNT(*) FROM {$table} WHERE astro_object_id = 308"
+            ))[0], "{$table} must not retain removed astro objects");
+        }
+        self::assertSame(1, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_lifeform_building WHERE astro_object_id = 101'))[0]);
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_lifeform_building WHERE astro_object_id = 308'))[0]);
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_player_spy WHERE spy_id = 50'))[0]);
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_rc WHERE id_rc IN (51, 60)'))[0]);
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_rc_round WHERE id_rcround IN (52, 61)'))[0]);
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_rc_round_attack WHERE id_rcround IN (52, 61)'))[0]);
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_rc_round_defense WHERE id_rcround IN (52, 61)'))[0]);
         self::assertSame($debris, $objects->getDebrisFields(2, 8));
         self::assertSame([], $objects->getDebrisFields(2, 9));
         self::assertSame([], $objects->getDebrisFields(3, 8));

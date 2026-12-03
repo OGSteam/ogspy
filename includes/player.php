@@ -1,6 +1,7 @@
 <?php
 
 use Ogsteam\Ogspy\Model\Combat_Report_Model;
+use Ogsteam\Ogspy\Model\AstroObject_Model;
 use Ogsteam\Ogspy\Model\Player_Building_Model;
 use Ogsteam\Ogspy\Model\Player_Defense_Model;
 use Ogsteam\Ogspy\Model\Player_Lifeform_Model;
@@ -135,8 +136,6 @@ function user_del_building()
     global $pub_planet_id, $pub_view;
 
     $userBuildingModel = new Player_Building_Model();
-    $userDefenseModel = new Player_Defense_Model();
-    $userLifeformModel = new Player_Lifeform_Model();
 
     if (!check_var($pub_planet_id, "Num")) {
         redirection("index.php?action=message&id_message=errordata&info");
@@ -152,11 +151,7 @@ function user_del_building()
         return;
     }
 
-    foreach ($objectIds as $objectId) {
-        $userLifeformModel->delete_astro_object($objectId);
-        $userDefenseModel->delete_user_aster($objectId);
-        $userBuildingModel->delete_user_aster($playerId, $objectId);
-    }
+    (new AstroObject_Model())->delete_objects($objectIds);
 
     //si plus de planete
     $iNBPlanet = $userBuildingModel->get_nb_planets($user_data["player_id"]);
