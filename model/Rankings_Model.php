@@ -72,6 +72,9 @@ abstract class Rankings_Model extends Model_Abstract
 
     private function mapRankingRow(array $rowData, array $categories, array $identities, bool $calculatePerMember): array
     {
+        // sql_fetch_row() currently wraps mysqli::fetch_array() (MYSQLI_BOTH), so keep only
+        // the numeric half before consuming the row sequentially.
+        $rowData = array_values(array_filter($rowData, is_int(...), ARRAY_FILTER_USE_KEY));
         $entry = ['postion' => array_shift($rowData)];
         foreach ($identities as $identity) {
             $entry[$identity] = array_shift($rowData);

@@ -258,11 +258,16 @@ class RankingsPlayerModelTest extends TestCase
             $dbRow[] = $category;
             $dbRow[] = $category * 1000;
         }
+        $mysqliBothRow = [];
+        foreach ($dbRow as $column => $value) {
+            $mysqliBothRow[$column] = $value;
+            $mysqliBothRow['column_' . $column] = $value;
+        }
 
         $mockDb = $this->createMock(MockRankingsPlayerDatabase::class);
         $mockDb->method('sql_escape_string')->willReturnArgument(0);
         $mockDb->method('sql_query')->willReturn(true);
-        $mockDb->method('sql_fetch_row')->willReturnOnConsecutiveCalls($dbRow, false);
+        $mockDb->method('sql_fetch_row')->willReturnOnConsecutiveCalls($mysqliBothRow, false);
         $GLOBALS['db'] = $mockDb;
 
         $result = (new Rankings_Player_Model())->get_all_ranktable_bydate(1735340400, 1, 100, 'lifeform');
