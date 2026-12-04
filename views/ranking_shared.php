@@ -4,6 +4,15 @@ if (!defined('IN_SPYOGAME')) {
     die('Hacking attempt');
 }
 
+function rankingNormalizeFamily(string $family, string $view): string
+{
+    $allowedFamilies = $view === 'player'
+        ? ['classic', 'lifeform', 'achievement']
+        : ['classic', 'lifeform'];
+
+    return in_array($family, $allowedFamilies, true) ? $family : 'classic';
+}
+
 function rankingGetCategories(string $family, array $lang): array
 {
     if ($family === 'achievement') {

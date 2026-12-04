@@ -13,6 +13,7 @@ if (!defined('IN_SPYOGAME')) {
     die("Hacking attempt");
 }
 
+require_once __DIR__ . '/ranking_shared.php';
 require_once("views/page_header.php");
 
 $tagactive = "active";
@@ -26,8 +27,7 @@ if (!isset($pub_view) || $pub_view == 'player') {
     $subaction = "ally";
     $tagactiveallys = $tagactive;
 }
-$allowedFamilies = $subaction === 'player' ? ['classic', 'lifeform', 'achievement'] : ['classic', 'lifeform'];
-$rankingFamily = isset($pub_family) && in_array($pub_family, $allowedFamilies, true) ? $pub_family : 'classic';
+$rankingFamily = rankingNormalizeFamily($pub_family ?? 'classic', $subaction);
 ?>
 
 <div class="page_ranking"> 
@@ -38,7 +38,7 @@ $rankingFamily = isset($pub_family) && in_array($pub_family, $allowedFamilies, t
             </a>
         </div>
         <div class="nav-page-menu-item nav-page-menu-item-admin-parameter <?php echo $tagactiveallys; ?>">
-            <a class="nav-page-menu-link" href="index.php?action=ranking&amp;view=ally&amp;family=<?php echo $rankingFamily; ?>">
+            <a class="nav-page-menu-link" href="index.php?action=ranking&amp;view=ally&amp;family=<?php echo rankingNormalizeFamily($rankingFamily, 'ally'); ?>">
                 <?php echo $lang['RANK_ALLIANCES']; ?>
             </a>
         </div>

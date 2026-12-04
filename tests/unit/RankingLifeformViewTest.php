@@ -118,6 +118,13 @@ final class RankingLifeformViewTest extends TestCase
         self::assertContains('general', array_keys($classic));
     }
 
+    public function testUnsupportedAllianceFamilyFallsBackToClassic(): void
+    {
+        self::assertSame('achievement', rankingNormalizeFamily('achievement', 'player'));
+        self::assertSame('classic', rankingNormalizeFamily('achievement', 'ally'));
+        self::assertSame('lifeform', rankingNormalizeFamily('lifeform', 'ally'));
+    }
+
     public function testLinksAndControlsPreserveTheSelectedFamily(): void
     {
         $categories = rankingGetCategories('lifeform', $this->lang);
@@ -169,6 +176,7 @@ final class RankingLifeformViewTest extends TestCase
         self::assertStringContainsString('family=classic', $source);
         self::assertStringContainsString('family=lifeform', $source);
         self::assertStringContainsString('family=achievement', $source);
+        self::assertStringContainsString("rankingNormalizeFamily(\$rankingFamily, 'ally')", $source);
     }
 
     private function renderView(string $view, string $family = 'lifeform'): string
