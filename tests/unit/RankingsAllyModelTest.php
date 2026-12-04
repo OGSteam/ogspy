@@ -151,6 +151,30 @@ class RankingsAllyModelTest extends TestCase
         $this->assertSame(1, $result[0]['general_rank']);
         $this->assertSame(50000, $result[0]['general_pts']);
         $this->assertSame(5000, $result[0]['general_pts_mb']); // 50000/10
+        $this->assertSame(2000, $result[0]['mil_pts_mb']);
+        $this->assertSame(500, $result[0]['milb_pts_mb']);
+        $this->assertSame(300, $result[0]['mill_pts_mb']);
+    }
+
+    public function testGetAllRanktableByallyHandlesZeroMembers(): void
+    {
+        $dbRow = [
+            1735340400, 'Empty Alliance', 0,
+            1, 50000, 2, 10000, 3, 8000,
+            4, 20000, 5, 5000, 6, 3000,
+            7, 2000, 8, 1000,
+        ];
+
+        $mockDb = $this->createMock(MockRankingsAllyDatabase::class);
+        $mockDb->method('sql_query')->willReturn(true);
+        $mockDb->method('sql_fetch_row')->willReturnOnConsecutiveCalls($dbRow, false);
+
+        $GLOBALS['db'] = $mockDb;
+        $result = (new Rankings_Ally_Model())->get_all_ranktable_byally(1);
+
+        foreach (['general', 'eco', 'tech', 'mil', 'milb', 'mill', 'mild', 'milh'] as $category) {
+            $this->assertNull($result[0][$category . '_pts_mb']);
+        }
     }
 
     // --- get_all_ranktable_bydate() ---

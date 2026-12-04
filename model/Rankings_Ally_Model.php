@@ -65,34 +65,37 @@ class Rankings_Ally_Model extends Rankings_Model
         $row = 0;
         while (($row_data = $this->db->sql_fetch_row($result)) !== false && $row_data !== null) {
             list($datadate, $ally_name, $member, $general_rank, $general_pts, $eco_rank, $eco_pts, $tech_rank, $tech_pts, $mil_rank, $mil_pts, $milb_rank, $milb_pts, $mill_rank, $mill_pts, $mild_rank, $mild_pts, $milh_rank, $milh_pts) = $row_data;
+            $pointsPerMember = static fn($points) => is_numeric($points) && $member > 0
+                ? (int) ($points / $member)
+                : null;
             $ranking_content[$row]['datadate'] = $datadate;
             $ranking_content[$row]['postion'] = $general_rank;
             $ranking_content[$row]['ally_name'] = $ally_name;
             $ranking_content[$row]['member'] = $member;
             $ranking_content[$row]['general_rank'] = $general_rank;
             $ranking_content[$row]['general_pts'] = $general_pts;
-            $ranking_content[$row]['general_pts_mb'] = (int) ($general_pts / $member);
+            $ranking_content[$row]['general_pts_mb'] = $pointsPerMember($general_pts);
             $ranking_content[$row]['eco_rank'] = $eco_rank;
             $ranking_content[$row]['eco_pts'] = $eco_pts;
-            $ranking_content[$row]['eco_pts_mb'] = (is_numeric($eco_pts)) ? (int) ($eco_pts / $member) : null;
+            $ranking_content[$row]['eco_pts_mb'] = $pointsPerMember($eco_pts);
             $ranking_content[$row]['tech_rank'] = $tech_rank;
             $ranking_content[$row]['tech_pts'] = $tech_pts;
-            $ranking_content[$row]['tech_pts_mb'] = (is_numeric($tech_pts)) ? (int) ($tech_pts / $member) : null;
+            $ranking_content[$row]['tech_pts_mb'] = $pointsPerMember($tech_pts);
             $ranking_content[$row]['mil_rank'] = $mil_rank;
             $ranking_content[$row]['mil_pts'] = $mil_pts;
-            $ranking_content[$row]['mil_pts_mb'] = (is_numeric($mil_pts)) ? (int) ($tech_pts / $member) : null;
+            $ranking_content[$row]['mil_pts_mb'] = $pointsPerMember($mil_pts);
             $ranking_content[$row]['milb_rank'] = $milb_rank;
             $ranking_content[$row]['milb_pts'] = $milb_pts;
-            $ranking_content[$row]['milb_pts_mb'] = (is_numeric($milb_pts)) ? (int) ($tech_pts / $member) : null;
+            $ranking_content[$row]['milb_pts_mb'] = $pointsPerMember($milb_pts);
             $ranking_content[$row]['mill_rank'] = $mill_rank;
             $ranking_content[$row]['mill_pts'] = $mill_pts;
-            $ranking_content[$row]['mill_pts_mb'] = (is_numeric($mill_pts)) ? (int) ($tech_pts / $member) : null;
+            $ranking_content[$row]['mill_pts_mb'] = $pointsPerMember($mill_pts);
             $ranking_content[$row]['mild_rank'] = $mild_rank;
             $ranking_content[$row]['mild_pts'] = $mild_pts;
-            $ranking_content[$row]['mild_pts_mb'] = (is_numeric($mild_pts)) ? (int) ($mild_pts / $member) : null;
+            $ranking_content[$row]['mild_pts_mb'] = $pointsPerMember($mild_pts);
             $ranking_content[$row]['milh_rank'] = $milh_rank;
             $ranking_content[$row]['milh_pts'] = $milh_pts;
-            $ranking_content[$row]['milh_pts_mb'] = (is_numeric($milh_pts)) ? (int) ($milh_pts / $member) : null;
+            $ranking_content[$row]['milh_pts_mb'] = $pointsPerMember($milh_pts);
             $row++;
         }
 
