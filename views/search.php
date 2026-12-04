@@ -242,7 +242,7 @@ require_once("views/page_header.php");
         <table class="og-table og-medium-table og-table-galaxy ">
             <thead>
                 <tr>
-                    <th class='og-legend' colspan='11'>
+                    <th class='og-legend' colspan='12'>
                         <?php
                         if ($total_page > 1) {
                             if ($type_search == "planet" || $type_search == "ally" || $type_search == "player") {
@@ -315,7 +315,7 @@ require_once("views/page_header.php");
                         <?php $tooltiptab["allyName"][] = $v["ally_name"]; ?>
                     <?php endif; ?>
                     <?php $tooltiptab["playerName"][] = $v["player_name"]; ?>
-                    <?php echo displayGalaxyTabletbodytr($v, false); ?>
+                    <?php echo displayGalaxyTabletbodytr($v, false, $v['debris']); ?>
                 <?php endforeach; ?>
             </tbody>
             <thead>
@@ -327,7 +327,7 @@ require_once("views/page_header.php");
                     //------------  ajout Tooltip ----------------
                     $ToolTip_Helper->addTooltip("legende",  $legend);
                     ?>
-                    <th class="og-legend" colspan="11">
+                    <th class="og-legend" colspan="12">
                         <a <?php echo  $ToolTip_Helper->GetHTMLClassContent(); ?>><?php echo  $lang['GALAXY_LEGEND']; ?></a>
                     </th>
                 </tr>

@@ -20,6 +20,7 @@ $lang['GALAXY_NO_FAVORITES_MESSAGE'] = "You don't have any favorites";
 $lang['GALAXY_ADD_FAVORITES'] = "Add to Favorites";
 $lang['GALAXY_REMOVE_FAVORITES'] = "Delete from Favorites";
 $lang['GALAXY_SYSTEMS'] = "Solar system";
+$lang['GALAXY_DEBRIS'] = "Debris field";
 $lang['GALAXY_PLANETS'] = "Planets";
 $lang['GALAXY_ALLIES'] = "Alliances";
 $lang['GALAXY_PLAYERS'] = "Players";

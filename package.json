@@ -1,10 +1,11 @@
 {
   "dependencies": {
+    "chart.js": "^4.5.1",
     "mariadb-mcp-server": "^0.0.1"
   },
   "devDependencies": {
     "commitizen": "^4.3.0",
-    "cz-conventional-changelog": "^3.3.0"
+    "cz-conventional-changelog": "^4.0.0"
   },
   "scripts": {
     "commit": "cz"

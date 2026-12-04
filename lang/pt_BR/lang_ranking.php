@@ -1,4 +1,11 @@
 <?php
+$lang['RANK_CLASSIC'] = "Clássicos";
+$lang['RANK_LIFEFORM'] = "Formas de vida";
+$lang['RANK_LIFEFORM_GENERAL'] = "FdV geral";
+$lang['RANK_LIFEFORM_ECONOMY'] = "FdV economia";
+$lang['RANK_LIFEFORM_TECHNOLOGY'] = "FdV tecnologia";
+$lang['RANK_LIFEFORM_DISCOVERY'] = "FdV descobertas";
+$lang['RANK_ACHIEVEMENT'] = "Conquistas";
 /**
  * Ranking Language File
  * @package OGSpy
