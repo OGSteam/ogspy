@@ -4,7 +4,7 @@
   },
   "devDependencies": {
     "commitizen": "^6.0.0",
-    "cz-conventional-changelog": "^4.0.0"
+    "cz-conventional-changelog": "^6.1.1"
   },
   "scripts": {
     "commit": "cz"
