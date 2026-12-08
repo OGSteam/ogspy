@@ -14,5 +14,6 @@
             "matchCommandLine": true
         },
         ".docker/.env.example": true
-    }
+    },
+    "lmstudioCode.minContextLength": 32768
 }

@@ -1,7 +1,6 @@
 {
   "dependencies": {
-    "chart.js": "^4.5.1",
-    "mariadb-mcp-server": "^0.0.1"
+    "chart.js": "^4.5.1"
   },
   "devDependencies": {
     "commitizen": "^4.3.0",
