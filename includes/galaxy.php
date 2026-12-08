@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Fonctions relatives aux donnees galaxies/planetes
+ * Functions related to galaxy/planet data.
  *
  * @package OGSpy
  * @subpackage galaxy
@@ -117,6 +117,7 @@ function galaxy_check_auth($action)
  *
  * @return array Returns an array containing:
  *               - "population": Filtered population data for the specified system.
+ *               - "debris": Latest debris observations indexed by position.
  *               - "galaxy": The resolved galaxy number.
  *               - "system": The resolved system number.
  * @global array $server_config Server configuration containing galaxy and system limits.
@@ -157,7 +158,8 @@ function galaxy_show()
     $Universe_Model = new AstroObject_Model();
     $population = $Universe_Model->get_system($pub_galaxy, $pub_system, $pub_system);
     $population = filter_system($population[$pub_system]);
-    return array("population" => $population, "galaxy" => $pub_galaxy, "system" => $pub_system);
+    return array("population" => $population, "galaxy" => $pub_galaxy, "system" => $pub_system,
+        "debris" => $Universe_Model->getDebrisFields($pub_galaxy, $pub_system));
 }
 
 /**
@@ -382,6 +384,8 @@ function galaxy_search()
 
     // $result['planets'] est maintenant un tableau 1D d'objets planète
     if (is_array($result['planets'])) {
+        $data_spy = new Spy_Model();
+        $combatReports = new Combat_Report_Model();
         foreach ($result['planets'] as $planet_details) {
             // Vérifier que $planet_details est un tableau et contient les clés nécessaires
             if (!is_array($planet_details) ||
@@ -401,14 +405,16 @@ function galaxy_search()
             $isFriend = in_array($planet_details["ally_name"], $allied);
             $isHidden = in_array($planet_details["ally_name"], $protected);
 
-            $data_spy = new Spy_Model();
-            $nb_spy_reports = $data_spy->get_nb_spy_by_planet(
+            $current_planet_output["report_spy"] = $data_spy->get_nb_spy_by_planet(
                 $planet_details["galaxy"],
                 $planet_details["system"],
                 $planet_details["row"]
             );
-
-            $current_planet_output["report_spy"] = $nb_spy_reports;
+            $current_planet_output["report_rc"] = $combatReports->get_nb_combat_report_by_planet(
+                $planet_details["galaxy"],
+                $planet_details["system"],
+                $planet_details["row"]
+            );
             $current_planet_output["allied"] = $isFriend;
             $current_planet_output["hided"] = $isHidden;
             // Le champ "planet" n'est plus nécessaire ici car "planet_name" est déjà dans $planet_details
@@ -609,7 +615,7 @@ function galaxy_reportspy_show()
  */
 function galaxy_reportrc_show()
 {
-    global $pub_galaxy, $pub_system, $pub_row, $server_config;
+    global $pub_galaxy, $pub_system, $pub_row, $pub_rc_id, $server_config;
 
     if (!check_var($pub_galaxy, "Num") || !check_var($pub_system, "Num") || !check_var($pub_row, "Num")) {
         return false;
@@ -624,6 +630,14 @@ function galaxy_reportrc_show()
 
     $Combat_Report_Model = new Combat_Report_Model();
     $report_list = $Combat_Report_Model->get_cr_id_list_by_planet(intval($pub_galaxy), intval($pub_system), intval($pub_row));
+
+    if (isset($pub_rc_id) && check_var($pub_rc_id, "Num")) {
+        $report_id = (int)$pub_rc_id;
+        if (!in_array($report_id, $report_list, true)) {
+            return false;
+        }
+        $report_list = [$report_id];
+    }
 
     $reports = array();
     foreach ($report_list as $report_id) {
@@ -721,12 +735,17 @@ function galaxy_show_ranking($model, $ranking_table, $date = null)
  */
 function galaxy_show_ranking_player()
 {
-    global $pub_order_by, $pub_date, $pub_interval;
+    global $pub_order_by, $pub_date, $pub_interval, $pub_family;
 
     $Rankings_Player_Model = new Rankings_Player_Model();
 
-    if (!isset($pub_order_by)) {
-        $pub_order_by = "general";
+    $familyRefs = match ($pub_family ?? 'classic') {
+        'lifeform' => ['lifeform', 'lifeform_eco', 'lifeform_technology', 'lifeform_discovery'],
+        'achievement' => ['achievement'],
+        default => ['general', 'eco', 'techno', 'military', 'military_b', 'military_l', 'military_d', 'honor'],
+    };
+    if (!isset($pub_order_by) || !in_array($pub_order_by, $familyRefs, true)) {
+        $pub_order_by = $familyRefs[0];
     }
     $tables = $Rankings_Player_Model->get_rank_tables();
     $name = $Rankings_Player_Model->get_rank_table_ref();
@@ -784,6 +803,11 @@ function galaxy_show_ranking_player()
         $ranking[$currentPlayer]["eco"] = array("rank" => $ranktable_bydate["eco_rank"], "points" => $ranktable_bydate["eco_pts"]);
         $ranking[$currentPlayer]["techno"] = array("rank" => $ranktable_bydate["tech_rank"], "points" => $ranktable_bydate["tech_pts"]);
         $ranking[$currentPlayer]["honor"] = array("rank" => $ranktable_bydate["milh_rank"], "points" => $ranktable_bydate["milh_pts"]);
+        $ranking[$currentPlayer]["lifeform"] = array("rank" => $ranktable_bydate["lifeform_rank"], "points" => $ranktable_bydate["lifeform_pts"]);
+        $ranking[$currentPlayer]["lifeform_eco"] = array("rank" => $ranktable_bydate["lifeform_eco_rank"], "points" => $ranktable_bydate["lifeform_eco_pts"]);
+        $ranking[$currentPlayer]["lifeform_technology"] = array("rank" => $ranktable_bydate["lifeform_technology_rank"], "points" => $ranktable_bydate["lifeform_technology_pts"]);
+        $ranking[$currentPlayer]["lifeform_discovery"] = array("rank" => $ranktable_bydate["lifeform_discovery_rank"], "points" => $ranktable_bydate["lifeform_discovery_pts"]);
+        $ranking[$currentPlayer]["achievement"] = array("rank" => $ranktable_bydate["achievement_rank"], "points" => $ranktable_bydate["achievement_pts"]);
 
         $ranking[$currentPlayer]["military"] = array("rank" => $ranktable_bydate["mil_rank"], "points" => $ranktable_bydate["mil_pts"]);
         $ranking[$currentPlayer]["military_b"] = array("rank" => $ranktable_bydate["milb_rank"], "points" => $ranktable_bydate["milb_pts"]);
@@ -812,8 +836,15 @@ function galaxy_show_ranking_player()
  */
 function galaxy_show_ranking_ally()
 {
-    global $pub_order_by, $pub_date, $pub_interval, $pub_suborder;
+    global $pub_order_by, $pub_date, $pub_interval, $pub_suborder, $pub_family;
     $Rankings_Ally_Model = new Rankings_Ally_Model();
+
+    $familyRefs = ($pub_family ?? 'classic') === 'lifeform'
+        ? ['lifeform', 'lifeform_eco', 'lifeform_technology', 'lifeform_discovery']
+        : ['general', 'eco', 'techno', 'military', 'military_b', 'military_l', 'military_d', 'honor'];
+    if (!isset($pub_order_by) || !in_array($pub_order_by, $familyRefs, true)) {
+        $pub_order_by = $familyRefs[0];
+    }
 
     if (!check_var($pub_order_by, "Char") || !check_var($pub_date, "Num") || !check_var($pub_interval, "Num") || !check_var($pub_suborder, "Char")) {
         redirection("index.php?action=message&id_message=errordata&info");
@@ -877,6 +908,10 @@ function galaxy_show_ranking_ally()
         $ranking[$currentAlly]["eco"] = array("rank" => $ranktable_bydate["eco_rank"], "points" => $ranktable_bydate["eco_pts"]);
         $ranking[$currentAlly]["techno"] = array("rank" => $ranktable_bydate["tech_rank"], "points" => $ranktable_bydate["tech_pts"]);
         $ranking[$currentAlly]["honor"] = array("rank" => $ranktable_bydate["milh_rank"], "points" => $ranktable_bydate["milh_pts"]);
+        $ranking[$currentAlly]["lifeform"] = array("rank" => $ranktable_bydate["lifeform_rank"], "points" => $ranktable_bydate["lifeform_pts"]);
+        $ranking[$currentAlly]["lifeform_eco"] = array("rank" => $ranktable_bydate["lifeform_eco_rank"], "points" => $ranktable_bydate["lifeform_eco_pts"]);
+        $ranking[$currentAlly]["lifeform_technology"] = array("rank" => $ranktable_bydate["lifeform_technology_rank"], "points" => $ranktable_bydate["lifeform_technology_pts"]);
+        $ranking[$currentAlly]["lifeform_discovery"] = array("rank" => $ranktable_bydate["lifeform_discovery_rank"], "points" => $ranktable_bydate["lifeform_discovery_pts"]);
 
         $ranking[$currentAlly]["military"] = array("rank" => $ranktable_bydate["mil_rank"], "points" => $ranktable_bydate["mil_pts"]);
         $ranking[$currentAlly]["military_b"] = array("rank" => $ranktable_bydate["milb_rank"], "points" => $ranktable_bydate["milb_pts"]);
@@ -971,41 +1006,42 @@ function galaxy_show_ranking_unique_player_forJS(int $playerId, $date_min = null
         if ($rank["datadate"] >= $date_min && $rank["datadate"] <= $date_max) // ajouter dans la requete ca serait top
         {
 
-            $ranking["rank"]["general (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["general_rank"] . "]";
-            $ranking["points"]["general (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["general_pts"] . "]";
+            $ts = (int)$rank["datadate"] * 1000;
+            $ranking["rank"]["general (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["general_rank"] . "}";
+            $ranking["points"]["general (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["general_pts"] . "}";
 
             if ((int)$rank["eco_rank"] > 0) {
-                $ranking["rank"]["Economique (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["eco_rank"] . "]";
-                $ranking["points"]["Economique (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["eco_pts"] . "]";
+                $ranking["rank"]["Economique (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["eco_rank"] . "}";
+                $ranking["points"]["Economique (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["eco_pts"] . "}";
             }
 
             if ((int)$rank["tech_rank"] > 0) {
-                $ranking["rank"]["Recherche (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["tech_rank"] . "]";
-                $ranking["points"]["Recherche (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["tech_pts"] . "]";
+                $ranking["rank"]["Recherche (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["tech_rank"] . "}";
+                $ranking["points"]["Recherche (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["tech_pts"] . "}";
             }
 
             if ((int)$rank["milh_rank"] > 0) {
-                $ranking["rank"]["Honneur (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["milh_rank"] . "]";
-                $ranking["points"]["Honneur (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["milh_pts"] . "]";
+                $ranking["rank"]["Honneur (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["milh_rank"] . "}";
+                $ranking["points"]["Honneur (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["milh_pts"] . "}";
             }
 
             if ((int)$rank["mil_rank"] > 0) {
-                $ranking["rank"]["Militaire (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["mil_rank"] . "]";
-                $ranking["points"]["Militaire (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["mil_pts"] . "]";
+                $ranking["rank"]["Militaire (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["mil_rank"] . "}";
+                $ranking["points"]["Militaire (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["mil_pts"] . "}";
             }
             if ((int)$rank["milb_rank"] > 0) {
-                $ranking["rank"]["Militaire Construits (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["milb_rank"] . "]";
-                $ranking["points"]["Militaire Construits (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["milb_pts"] . "]";
+                $ranking["rank"]["Militaire Construits (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["milb_rank"] . "}";
+                $ranking["points"]["Militaire Construits (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["milb_pts"] . "}";
             }
 
             if ((int)$rank["mill_rank"] > 0) {
-                $ranking["rank"]["Perte militaire (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["mill_rank"] . "]";
-                $ranking["points"]["Perte militaire (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["mill_pts"] . "]";
+                $ranking["rank"]["Perte militaire (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["mill_rank"] . "}";
+                $ranking["points"]["Perte militaire (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["mill_pts"] . "}";
             }
 
             if ((int)$rank["mild_rank"] > 0) {
-                $ranking["rank"]["destruction (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["mild_rank"] . "]";
-                $ranking["points"]["destruction (" . $player['name'] . ")"][] = "[" . $rank["datadate"] * 1000 . ", " . $rank["mild_pts"] . "]";
+                $ranking["rank"]["destruction (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["mild_rank"] . "}";
+                $ranking["points"]["destruction (" . $player['name'] . ")"][] = "{x: " . $ts . ", y: " . (int)$rank["mild_pts"] . "}";
             }
 
             if ($last) {
@@ -1585,21 +1621,21 @@ function UNparseRE($id_RE)
 }
 
 /**
- * Génère le modèle HTML d'un rapport d'espionnage.
+ * Generates the HTML template for a spy report.
  *
- * @param array $row Les données de la planète ou lune espionnée, incluant les ressources, flotte, défenses, bâtiments et recherches.
- * @param string $rowPlayerName Les informations sur le joueur propriétaire de la planète ou lune.
- * @param array $lang Les chaînes de langue utilisées pour les libellés du rapport.
- * @param string $dateRE La date et l'heure du rapport d'espionnage.
- * @param array $show Indique les sections à afficher dans le rapport (flotte, défense, bâtiment, recherche).
- * @param array $showLang Les libellés des catégories à afficher (flotte, défense, bâtiment, recherche).
- * @param array $showName Les noms des catégories à afficher (flotte, défense, bâtiment, recherche).
- * @param array $flotte Les libellés des types de vaisseaux.
- * @param array $defs Les libellés des types de défenses.
- * @param array $bats Les libellés des types de bâtiments.
- * @param array $techs Les libellés des types de recherches.
- * @param string $sep_mille Le séparateur utilisé pour le formatage des nombres.
- * @return string Le code HTML du rapport d'espionnage.
+ * @param array $row Data of the spied planet or moon, including resources, fleet, defenses, buildings, and research.
+ * @param string $rowPlayerName Information about the player who owns the planet or moon.
+ * @param array $lang Language strings used for report labels.
+ * @param string $dateRE Date and time of the spy report.
+ * @param array $show Indicates which sections to display in the report (fleet, defense, building, research).
+ * @param array $showLang The libellés des catégories à afficher (flotte, défense, bâtiment, recherche).
+ * @param array $showName The noms des catégories à afficher (flotte, défense, bâtiment, recherche).
+ * @param array $flotte The libellés des types of vaisseaux.
+ * @param array $defs The libellés des types of defenses.
+ * @param array $bats The libellés des types of buildings.
+ * @param array $techs The libellés des types of recherches.
+ * @param string $sep_mille Le séparateur utilisé for le formatage des nombres.
+ * @return string HTML code for the spy report.
  */
 function buildSpyReportTemplate($row, $rowPlayerName, $lang, $dateRE, $show, $showLang, $showName, $flotte, $defs, $bats, $techs, $sep_mille) {
 
@@ -1763,7 +1799,7 @@ function galaxy_portee_missiles($galaxy, $system)
 }
 
 /**
- * @param $nom_missil_joueur
+ * @param string $nom_missil_joueur
  * @param $missil_dispo
  * @param $galaxie_missil
  * @param double $sysSol_missil
@@ -1824,6 +1860,8 @@ function displayGalaxyLegend()
     $legend .= "<tr><td>" . $lang['GALAXY_HOLIDAYS'] . "</td><td class=\"tdcontent\"><span class=\"ogame-status-v\">" . $lang['GALAXY_HOLIDAYS_SYMBOL'] . "<span></th></tr>";
     $legend .= "<tr><td>" . $lang['GALAXY_WEAK_PROTECTION'] . "</td><td class=\"tdcontent\"><span class=\"ogame-status-d\">" . $lang['GALAXY_WEAK_PROTECTION_SYMBOL'] . "</span></th></tr>";
     $legend .= "<tr><td>" . $lang['GALAXY_MOON'] . "</td><td class=\"tdcontent\"><span class=\"ogame-icon ogame-icon-moon \"><span></th></tr>";
+    $legend .= '<tr><td>' . ($lang['GALAXY_DEBRIS'] ?? 'Debris field')
+        . '</td><td class="tdcontent"><span class="og-galaxy-debris-icon">' . displayGalaxyDebrisIcon() . '</span></td></tr>';
     $legend .= "<tr><td>" . $lang['GALAXY_MOON_PHALANX'] . "</td><td class=\"tdcontent\"><span class=\"ogame-icon ogame-icon-phalanx \">4</span><span class=\"ogame-icon ogame-icon-gate \">P</span></th></tr>";
     $legend .= "<tr><td>" . $lang['GALAXY_SPYREPORT'] . "</td><td class=\"tdcontent\"><a>" . $lang['GALAXY_SPYREPORT_SYMBOL'] . "</a></th></tr>";
     $legend .= "<tr><td>" . $lang['GALAXY_COMBATREPORT'] . "</td><td class=\"tdcontent\"><a>" . $lang['GALAXY_COMBATREPORT_SYMBOL'] . "</a></th></tr>";
@@ -1838,7 +1876,7 @@ function displayGalaxyLegend()
 
 
 /**
- * @param $playerId id du joueur
+ * @param $playerId id of the joueur
  * @return string
  */
 function displayGalaxyPlayerTooltip(int|false $playerId)
@@ -1901,7 +1939,7 @@ function displayGalaxyPlayerTooltip(int|false $playerId)
 
 
 /**
- * @param $allyId Id de l'alliance
+ * @param $allyId Id of l'alliance
  * @return string
  * 
  * 
@@ -1999,6 +2037,7 @@ function displayGalaxyTablethead()
 
     // Autres colonnes
     $html .= '<th>L</th>';
+    $html .= '<th>' . ($lang['GALAXY_DEBRIS'] ?? 'Debris field') . '</th>';
     $html .= '<th>P</th>';
     $html .= '<th>Ph</th>';
     $html .= '<th>&nbsp;</th>';
@@ -2015,28 +2054,30 @@ function displayGalaxyTablethead()
 
 
 /**
- * Génère une ligne de tableau HTML pour afficher les informations d'une galaxie ou d'un système.
+ * Generates an HTML table row to display galaxy or system information.
  *
- * @param array $populate Tableau associatif contenant les données d'une ligne de la galaxie (row).
- *                        Les clés attendues incluent :
- *                        - 'planet' : Nom de la planète (par défaut " " si non défini).
- *                        - 'ally' : Nom de l'alliance associée.
- *                        - 'player' : Nom du joueur associé.
- *                        - 'row' : Numéro de la ligne.
- *                        - 'galaxy' : Numéro de la galaxie.
- *                        - 'system' : Numéro du système.
+ * @param array $populate Associative array containing data for one galaxy row.
+ *                        The keys attendues incluent :
+ *                        - 'planet' : Planet name (default " " if undefined).
+ *                        - 'ally' : Name of l'alliance associatede.
+ *                        - 'player' : Name of the joueur associé.
+ *                        - 'row' : Number of the ligne.
+ *                        - 'galaxy' : Galaxy number.
+ *                        - 'system' : Number of the système.
  *                        - 'hided' : Booléen indiquant si la ligne est masquée.
- * @param bool $isGalaxy Indique si les données concernent une galaxie (true) ou un autre contexte (false).
+ * @param bool $isGalaxy Indicates whether data concerns a galaxy (true) or another context (false).
+ * @param array|null $debris Latest observation, or null if unobserved.
  *
- * @return string Retourne une chaîne HTML représentant une ligne de tableau.
+ * @return string Returns an HTML string representing a table row.
  */
-function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
+function displayGalaxyTabletbodytr($populate, $isGalaxy = true, ?array $debris = null)
 {
     global $lang;
     $ToolTip_Helper = new ToolTip_Helper();
 
     $v = $populate;
     $v["planet_name"] = $v["planet_name"] ?? "";
+    $planetName = $v['planet_name'];
     $tooltiptab = []; // Initialize tooltiptab
 
     $ally = $v["ally_name"] ?? "";
@@ -2071,7 +2112,7 @@ function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
 
     $classishided = $v["hided"] ? "tr-ishided" : "";
     $classisallied = $v["allied"] ? "tr-isallied" : "";
-    $empytag = $v["planet_name"] == "" ? "empty" : "";
+    $empytag = $v["planet_name"] === "" && $debris === null ? "empty" : "";
 
     $states = !empty($v["status"]) ? str_split($v["status"]) : [];
 
@@ -2082,7 +2123,8 @@ function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
         ($isGalaxy ? $v["row"] : '<a href="index.php?action=galaxy&amp;galaxy=' . $v["galaxy"] . '&amp;system=' . $v["system"] . '">' . $v["galaxy"] . ':' . $v["system"] . ':' . $v["row"] . '</a>') .
         '</td>' .
         '<td class="tdcontent">' .
-        (!empty($v["planet_name"]) ? '&nbsp;' : '<a href="index.php?action=search&amp;type_search=planet&amp;string_search=' . $v["planet_name"] . '&amp;strict=on">' . $v["planet_name"] . '</a>') .
+        ($planetName === '' ? '&nbsp;' : '<a href="index.php?action=search&amp;type_search=planet&amp;string_search='
+            . rawurlencode($planetName) . '&amp;strict=on">' . htmlspecialchars($planetName, ENT_QUOTES, 'UTF-8') . '</a>') .
         '</td>' .
         '<td class="tdcontent">' .
         (!empty($v["ally_name"]) ? '<a ' . $ToolTip_Helper->GetHTMLClassContent(["tooltipstered"], "ttp_alliance_" . $v["ally_name"]) . ' href="index.php?action=search&amp;type_search=ally&amp;string_search=' . $ally . '&strict=on">' . $ally . '</a>' : '&nbsp;') .
@@ -2090,7 +2132,8 @@ function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
         '<td class="tdcontent">' .
         (!empty($v["player_name"]) ? '<a ' . $ToolTip_Helper->GetHTMLClassContent(["tooltipstered"], "ttp_player_" . $v["player_name"]) . ' href="index.php?action=search&amp;type_search=player&amp;string_search=' . $player . '&strict=on">' . $player . '</a>' : '&nbsp;') .
         '</td>' .
-        '<td class="tdcontent"><span class="' . ($v["type"] === 'moon' ? 'ogame-icon ogame-icon-moon ' : '') . '">&nbsp;</span></td>' .
+        '<td class="tdcontent"><span class="' . (($v["has_moon"] ?? ($v["type"] === 'moon')) ? 'ogame-icon ogame-icon-moon ' : '') . '">&nbsp;</span></td>' .
+        displayGalaxyDebrisCell($debris, $galaxy, $system, $row) .
         '<td class="tdcontent">' .
         ($v["PoSa"] > 0 ? '<span class="ogame-icon ogame-icon-gate ">P</span>' : '&nbsp;') .
         '</td>' .
@@ -2109,8 +2152,40 @@ function displayGalaxyTabletbodytr($populate, $isGalaxy = true)
         '<td class="tdcontent og-galaxy-tdtimestamp">' .
         '<span class="og-galaxy-timestamp">' . (intval($v["last_update"]) != 0 ? date("d F o G:i", $v["last_update"]) : '&nbsp;') . '</span>' .
         '<span class="og-galaxy-poster">- ' . $v["last_update_user_name"] . '</span>' .
-        '</td>' .
-        '</tr>';
+        '</td></tr>';
 
     return $content;
+}
+
+function displayGalaxyDebrisCell(?array $debris, int $galaxy, int $system, int $position): string
+{
+    global $lang;
+    if ($debris === null || ($debris['metal'] == 0 && $debris['crystal'] == 0 && ($debris['deuterium'] ?? 0) == 0)) {
+        return '<td class="tdcontent"></td>';
+    }
+
+    $resources = ['metal' => 'GAME_RES_METAL', 'crystal' => 'GAME_RES_CRYSTAL', 'deuterium' => 'GAME_RES_DEUT'];
+    $amounts = [];
+    foreach ($resources as $resource => $label) {
+        if ($debris[$resource] !== null) {
+            $amounts[] = $lang[$label] . ': ' . preg_replace('/\B(?=(?:\d{3})+$)/', ' ', (string)$debris[$resource]);
+        }
+    }
+    $observedAt = (int)$debris['observed_at'];
+    $label = $lang['GALAXY_DEBRIS'] ?? 'Debris field';
+    $tooltip = new ToolTip_Helper();
+    $key = "ttp_debris_{$galaxy}_{$system}_{$position}";
+    $tooltip->addTooltip($key, '<strong>' . $label . '</strong><br>' . implode('<br>', $amounts)
+        . '<br><time datetime="' . date(DATE_ATOM, $observedAt) . '">' . date('Y-m-d H:i', $observedAt) . '</time>');
+
+    return '<td class="tdcontent"><span ' . $tooltip->GetHTMLClassContent(['og-galaxy-debris-icon'], $key)
+        . ' role="img" aria-label="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '" aria-describedby="' . $key . '">'
+        . displayGalaxyDebrisIcon() . '</span></td>';
+}
+
+function displayGalaxyDebrisIcon(): string
+{
+    return '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">'
+        . '<path d="M2 4l5-2 1 6z M10 2l7 3-5 4z M2 8l6 3-4 4z M10 10l7-2 1 6-5-1z M7 13l4 1-2 5-4-2z"/>'
+        . '</svg>';
 }

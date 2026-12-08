@@ -13,14 +13,12 @@ if (!defined('IN_SPYOGAME')) {
     die("Hacking attempt");
 }
 
+require_once __DIR__ . '/ranking_shared.php';
 require_once("views/page_header.php");
 
 $tagactive = "active";
 $tagactiveplayers = "";
 $tagactiveallys = "";
-
-
-
 // place le tag active au besoin
 if (!isset($pub_view) || $pub_view == 'player') {
     $subaction = "player";
@@ -29,20 +27,35 @@ if (!isset($pub_view) || $pub_view == 'player') {
     $subaction = "ally";
     $tagactiveallys = $tagactive;
 }
+$rankingFamily = rankingNormalizeFamily($pub_family ?? 'classic', $subaction);
 ?>
 
 <div class="page_ranking"> 
     <div class="nav-page-menu">
         <div class="nav-page-menu-item nav-page-menu-item-admin-infoserver <?php echo $tagactiveplayers; ?>">
-            <a class="nav-page-menu-link" href="index.php?action=ranking&amp;view=player">
+            <a class="nav-page-menu-link" href="index.php?action=ranking&amp;view=player&amp;family=<?php echo $rankingFamily; ?>">
                 <?php echo $lang['RANK_PLAYERS']; ?> 
             </a>
         </div>
         <div class="nav-page-menu-item nav-page-menu-item-admin-parameter <?php echo $tagactiveallys; ?>">
-            <a class="nav-page-menu-link" href="index.php?action=ranking&amp;view=ally">
+            <a class="nav-page-menu-link" href="index.php?action=ranking&amp;view=ally&amp;family=<?php echo rankingNormalizeFamily($rankingFamily, 'ally'); ?>">
                 <?php echo $lang['RANK_ALLIANCES']; ?>
             </a>
         </div>
+    </div>
+
+    <div class="nav-page-menu">
+        <div class="nav-page-menu-item <?php echo $rankingFamily === 'classic' ? $tagactive : ''; ?>">
+            <a class="nav-page-menu-link" href="index.php?action=ranking&amp;view=<?php echo $subaction; ?>&amp;family=classic"><?php echo $lang['RANK_CLASSIC']; ?></a>
+        </div>
+        <div class="nav-page-menu-item <?php echo $rankingFamily === 'lifeform' ? $tagactive : ''; ?>">
+            <a class="nav-page-menu-link" href="index.php?action=ranking&amp;view=<?php echo $subaction; ?>&amp;family=lifeform"><?php echo $lang['RANK_LIFEFORM']; ?></a>
+        </div>
+        <?php if ($subaction === 'player'): ?>
+            <div class="nav-page-menu-item <?php echo $rankingFamily === 'achievement' ? $tagactive : ''; ?>">
+                <a class="nav-page-menu-link" href="index.php?action=ranking&amp;view=player&amp;family=achievement"><?php echo $lang['RANK_ACHIEVEMENT']; ?></a>
+            </div>
+        <?php endif; ?>
     </div>
 
 

@@ -6,14 +6,14 @@ use Ogsteam\Ogspy\Abstracts\Model_Abstract;
 
 /**
  * Class DBUtils_Model
- * Classe de maintenance base de donnée
+ * Database maintenance class.
  * @package Ogsteam\Ogspy\Model
  */
 class DBUtils_Model extends Model_Abstract
 {
 
     /**
-     * Retourne la taille de la base ainsi que la taille total des tables ogspy
+    * Returns database size and total size of OGSpy tables.
      * @return array
      */
     public function SizeInfo()
@@ -35,13 +35,14 @@ class DBUtils_Model extends Model_Abstract
     }
 
     /**
-     * Optimize l'espace utilisé par la base de donnée
+    * Optimizes disk space used by the database.
      */
     public function Optimize()
     {
         $request = 'SHOW TABLES';
         $res = $this->db->sql_query($request);
-        while (list($table) = $this->db->sql_fetch_row($res)) {
+        while (($row = $this->db->sql_fetch_row($res)) !== false && $row !== null) {
+            [$table] = $row;
             $request = 'OPTIMIZE TABLE ' . $table;
             $this->db->sql_query($request);
         }
@@ -67,6 +68,10 @@ class DBUtils_Model extends Model_Abstract
             TABLE_RANK_ALLY_MILITARY_LOOSE,
             TABLE_RANK_ALLY_POINTS,
             TABLE_RANK_ALLY_TECHNOLOGY,
+            TABLE_RANK_ALLY_LIFEFORM,
+            TABLE_RANK_ALLY_LIFEFORM_ECO,
+            TABLE_RANK_ALLY_LIFEFORM_TECHNOLOGY,
+            TABLE_RANK_ALLY_LIFEFORM_DISCOVERY,
             TABLE_RANK_PLAYER_ECO,
             TABLE_RANK_PLAYER_HONOR,
             TABLE_RANK_PLAYER_MILITARY,
@@ -75,11 +80,23 @@ class DBUtils_Model extends Model_Abstract
             TABLE_RANK_PLAYER_MILITARY_LOOSE,
             TABLE_RANK_PLAYER_POINTS,
             TABLE_RANK_PLAYER_TECHNOLOGY,
+            TABLE_RANK_PLAYER_LIFEFORM,
+            TABLE_RANK_PLAYER_LIFEFORM_ECO,
+            TABLE_RANK_PLAYER_LIFEFORM_TECHNOLOGY,
+            TABLE_RANK_PLAYER_LIFEFORM_DISCOVERY,
+            TABLE_RANK_PLAYER_ACHIEVEMENT,
             TABLE_ROUND_ATTACK,
             TABLE_ROUND_DEFENSE,
-            TABLE_USER_BUILDING,
             TABLE_GAME_PLAYER_DEFENSE,
             TABLE_GAME_PLAYER_FLEET,
+            TABLE_GAME_LIFEFORM_BUILDING,
+            TABLE_GAME_LIFEFORM_RESEARCH,
+            TABLE_GAME_LIFEFORM_RESOURCE,
+            TABLE_GAME_LIFEFORM_RESOURCE_HISTORY,
+            TABLE_GAME_ASTRO_OBJECT_BUILDING,
+            TABLE_USER_BUILDING,
+            TABLE_GAME_POSITION,
+            TABLE_GAME_DEBRIS_FIELD,
             TABLE_USER_FAVORITE,
             TABLE_USER_SPY,
             TABLE_USER_TECHNOLOGY,
