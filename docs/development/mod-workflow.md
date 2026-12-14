@@ -33,6 +33,33 @@ Commit and open the module PR from the module repository, using Conventional Com
 
 Before changing a module, establish its source of truth from its README, Git metadata, release instructions, or maintainers. If ownership is unclear, ask before creating a new repository or pushing changes. Keep module-specific agent instructions in that module's upstream repository; keep shared rules here so the same policy is not duplicated across every module.
 
+## Mod Manifest
+
+A distributed mod must provide exactly one manifest: `composer.json` with `extra.ogspy`, or the legacy `version.txt`. Never ship both files in the same mod. Composer can use `composer.json` for PHP dependencies and development scripts; OGSpy reads `extra.ogspy` directly and does not run Composer to install a mod. The mod version must be explicit in the distributed manifest.
+
+```json
+{
+  "name": "ogsteam/mod-autoupdate",
+  "extra": {
+    "ogspy": {
+      "title": "autoupdate",
+      "menu": "AutoUpdate",
+      "action": "autoupdate",
+      "root": "autoupdate",
+      "link": "autoupdate.php",
+      "active": true,
+      "admin_only": true,
+      "version": "3.2.6",
+      "requires_ogspy": "4.1.0"
+    }
+  }
+}
+```
+
+All nine `extra.ogspy` fields are required. The seven text fields must be nonempty strings. `active` and `admin_only` accept booleans or `0`/`1`; `active` supplies the initial state, while the database remains authoritative after installation. `root` must match the mod's directory name. `link` must be the name of an existing file in that directory, without a path. `requires_ogspy` is a minimum version checked with PHP's `version_compare`, not a Composer version constraint. Keep it consistent with any `ogsteam/ogspy` requirement in Composer's `require` section.
+
+OGSpy reads `version.txt` only when there is no `composer.json`. A mod using the new format must remove `version.txt` and provide valid `extra.ogspy` metadata. Malformed JSON or invalid metadata makes OGSpy reject the mod. Existing `version.txt`-only mods continue to work. A Composer-only mod must require OGSpy 4.1.0 or newer; older OGSpy releases cannot install it. Include `obsolete.list` containing `version.txt` so AutoUpdate removes the old file before installing the new archive.
+
 ## Local Integration
 
 Use the ignored `mod/<name>` directory to test a module with a local OGSpy checkout. Check the module's `install.php`, `update.php`, and `uninstall.php` behavior when present, and verify any OGSpy hooks or data exchange that the module uses. Keep local database credentials and generated configuration out of commits.
@@ -48,3 +75,5 @@ In the Galaxy view and for matching positions in Search, only positions with res
 ## Release Packaging
 
 The release workflow currently checks out `ogsteam/mod-xtense` and `ogsteam/mod-autoupdate` into `mod/xtense` and `mod/autoupdate` from their `master` branches. Develop changes in those upstream repositories and let the packaging workflow fetch them; do not commit local snapshots into OGSpy. For other modules, verify their current packaging and distribution policy before assuming they are included in an OGSpy release.
+
+Before a release that depends on `extra.ogspy`, merge compatible AutoUpdate and Xtense changes into their upstream `master` branches. The OGSpy package keeps mod `composer.json` files and rejects a packaged mod that has both manifest files or neither. Test discovery, installation, update, and legacy `version.txt` support from the resulting package. Release an AutoUpdate bridge that reads both formats while still shipping only `version.txt` before switching AutoUpdate itself to Composer-only; otherwise installations on OGSpy 4.0.x cannot upgrade AutoUpdate and OGSpy in sequence.

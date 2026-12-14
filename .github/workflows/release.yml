@@ -151,7 +151,27 @@ jobs:
         path: mod/autoupdate
 
     - name: Verify release package inputs
-      run: test -s js/chart.js && test -f vendor/autoload.php && test -f install/index.php
+      shell: bash
+      run: |
+        test -s js/chart.js && test -f vendor/autoload.php && test -f install/index.php
+
+        for directory in mod/*/; do
+          test -d "$directory" || continue
+          composer_manifest="${directory}composer.json"
+          legacy_manifest="${directory}version.txt"
+          if test -f "$composer_manifest" && test -f "$legacy_manifest"; then
+            echo "Mod has both manifest formats: $directory"
+            exit 1
+          fi
+          if ! test -f "$composer_manifest" && ! test -f "$legacy_manifest"; then
+            echo "Mod has no manifest: $directory"
+            exit 1
+          fi
+          if test -f "$composer_manifest" && ! php -r '$data = json_decode(file_get_contents($argv[1]), true); exit(is_array($data["extra"]["ogspy"] ?? null) ? 0 : 1);' "$composer_manifest"; then
+            echo "Mod composer.json has no extra.ogspy metadata: $directory"
+            exit 1
+          fi
+        done
 
     - name: Create package
       shell: bash
@@ -161,7 +181,7 @@ jobs:
         archive="$RUNNER_TEMP/ogspy-${PACKAGE_VERSION}.zip"
         zip -r "$archive" . \
           -x '*.git*' '*.vscode*' '*.docker*' '.devcontainer*' \
-             'sonar-project.properties' '.editorconfig' 'composer.*' \
+             'sonar-project.properties' '.editorconfig' \
              'package.json' 'package-lock.json' 'tests*' 'dev.cmd' \
              'tools/' 'tools/*'
 
@@ -183,6 +203,25 @@ jobs:
           echo "The packaged application version does not match $PACKAGE_VERSION"
           exit 1
         fi
+
+        for directory in mod/*/; do
+          test -d "$directory" || continue
+          if test -f "${directory}composer.json"; then
+            manifest="${directory}composer.json"
+            other="${directory}version.txt"
+          else
+            manifest="${directory}version.txt"
+            other="${directory}composer.json"
+          fi
+          if ! unzip -p "$archive" "$manifest" >/dev/null; then
+            echo "Mod manifest missing from package: $manifest"
+            exit 1
+          fi
+          if unzip -Z1 "$archive" | grep -Fx "$other" >/dev/null; then
+            echo "Mod has both manifest formats in package: $directory"
+            exit 1
+          fi
+        done
 
     - name: Upload package
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
