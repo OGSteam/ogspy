@@ -167,8 +167,8 @@ jobs:
             echo "Mod has no manifest: $directory"
             exit 1
           fi
-          if test -f "$composer_manifest" && ! php -r '$data = json_decode(file_get_contents($argv[1]), true); exit(is_array($data["extra"]["ogspy"] ?? null) ? 0 : 1);' "$composer_manifest"; then
-            echo "Mod composer.json has no extra.ogspy metadata: $directory"
+          if test -f "$composer_manifest" && ! php -r '$data = json_decode(file_get_contents($argv[1]), true); $meta = $data["extra"]["ogspy"] ?? null; $version = $data["version"] ?? null; exit(is_array($meta) && !array_key_exists("version", $meta) && is_string($version) && trim($version) !== "" ? 0 : 1);' "$composer_manifest"; then
+            echo "Mod composer.json needs top-level version and valid extra.ogspy metadata: $directory"
             exit 1
           fi
         done

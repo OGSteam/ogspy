@@ -40,6 +40,7 @@ A distributed mod must provide exactly one manifest: `composer.json` with `extra
 ```json
 {
   "name": "ogsteam/mod-autoupdate",
+  "version": "3.2.10",
   "extra": {
     "ogspy": {
       "title": "autoupdate",
@@ -49,14 +50,13 @@ A distributed mod must provide exactly one manifest: `composer.json` with `extra
       "link": "autoupdate.php",
       "active": true,
       "admin_only": true,
-      "version": "3.2.6",
       "requires_ogspy": "4.1.0"
     }
   }
 }
 ```
 
-All nine `extra.ogspy` fields are required. The seven text fields must be nonempty strings. `active` and `admin_only` accept booleans or `0`/`1`; `active` supplies the initial state, while the database remains authoritative after installation. `root` must match the mod's directory name. `link` must be the name of an existing file in that directory, without a path. `requires_ogspy` is a minimum version checked with PHP's `version_compare`, not a Composer version constraint. Keep it consistent with any `ogsteam/ogspy` requirement in Composer's `require` section.
+The mod version is the required top-level Composer `version` string, beside `name`; do not repeat it in `extra.ogspy`. All eight `extra.ogspy` fields are required. The six text fields must be nonempty strings. `active` and `admin_only` accept booleans or `0`/`1`; `active` supplies the initial state, while the database remains authoritative after installation. `root` must match the mod's directory name. `link` must be the name of an existing file in that directory, without a path. `requires_ogspy` is a minimum version checked with PHP's `version_compare`, not a Composer version constraint. Keep it consistent with any `ogsteam/ogspy` requirement in Composer's `require` section.
 
 OGSpy reads `version.txt` only when there is no `composer.json`. A mod using the new format must remove `version.txt` and provide valid `extra.ogspy` metadata. Malformed JSON or invalid metadata makes OGSpy reject the mod. Existing `version.txt`-only mods continue to work. A Composer-only mod must require OGSpy 4.1.0 or newer; older OGSpy releases cannot install it. Include `obsolete.list` containing `version.txt` so AutoUpdate removes the old file before installing the new archive.
 
