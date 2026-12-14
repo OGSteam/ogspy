@@ -269,7 +269,7 @@ function galaxy_search()
 {
     //todo voir possible pb recherche strict ou non
     global $user_data, $server_config, $log;
-    global $pub_string_search, $pub_type_search, $pub_strict, $pub_sort, $pub_sort2, $pub_galaxy_down, $pub_galaxy_up, $pub_system_down, $pub_system_up, $pub_row_down, $pub_row_up, $pub_page;
+    global $pub_string_search, $pub_type_search, $pub_strict, $pub_sort, $pub_sort2, $pub_galaxy_down, $pub_galaxy_up, $pub_system_down, $pub_system_up, $pub_row_down, $pub_row_up, $pub_page, $pub_recent_days;
     if (!check_var($pub_type_search, "Char") || !check_var($pub_strict, "Char") || !check_var($pub_sort, "Num") || !check_var($pub_sort2, "Num") || !check_var($pub_galaxy_down, "Num") || !check_var($pub_galaxy_up, "Num") || !check_var($pub_system_down, "Num") || !check_var($pub_system_up, "Num") || !check_var($pub_row_down, "Num") || !check_var($pub_row_up, "Num")  || !check_var($pub_page, "Num")) {
         redirection("index.php?action=message&id_message=errordata&info");
     }
@@ -291,6 +291,9 @@ function galaxy_search()
     $data_user->add_stat_search_made($user_data['id'], 1);
     $universeRepository = new AstroObject_Model();
     $criteria = new SearchCriteria_Helper($server_config);
+    if (in_array((string)($pub_recent_days ?? ''), ['1', '7', '30'], true)) {
+        $criteria->setUpdatedSince(time() - (int)$pub_recent_days * 86400);
+    }
     if (isset($pub_galaxy_down) && isset($pub_galaxy_up)) {
         $criteria->setGalaxyDown(intval($pub_galaxy_down));
         $criteria->setGalaxyUp(intval($pub_galaxy_up));
