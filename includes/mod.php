@@ -35,9 +35,11 @@ function mod_read_manifest(string $directory): ?array
         $composer = $contents === false ? null : json_decode($contents, true);
         $extra = is_array($composer) ? ($composer['extra'] ?? null) : null;
         $manifest = is_array($extra) ? ($extra['ogspy'] ?? null) : null;
-        if (!is_array($manifest)) {
+        if (!is_array($manifest) || array_key_exists('version', $manifest)
+            || !is_string($composer['version'] ?? null) || trim($composer['version']) === '') {
             return null;
         }
+        $manifest['version'] = trim($composer['version']);
     } else {
         $lines = file($versionFile, FILE_IGNORE_NEW_LINES);
         if ($lines === false || count($lines) < 4) {

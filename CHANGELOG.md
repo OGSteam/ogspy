@@ -23,6 +23,7 @@ suivent le [versionnement sémantique](https://semver.org/lang/fr/).
 
 ### Changed
 
+- La version des mods utilisant `composer.json` est lue dans le champ `version` à la racine du fichier.
 - Nouveau modèle des objets spatiaux et spécialisation des données de construction, avec migrations de base de données.
 - Nettoyage des données associées lors de la suppression d'un objet spatial.
 - Processus de publication fondé sur les tags de version et prise en charge de PHP 8.6 dans les tests.

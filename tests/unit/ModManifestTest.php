@@ -34,7 +34,7 @@ final class ModManifestTest extends TestCase
         file_put_contents($this->directory . '/version.txt', "Legacy\n1.2.0\nLegacy,Legacy,legacy,$root,entry.php,1,0\n4.0.0\n");
     }
 
-    private function composerManifest(array $override = []): void
+    private function composerManifest(array $override = [], ?string $version = '2.0.0'): void
     {
         $manifest = array_replace([
             'title' => 'Modern',
@@ -44,10 +44,13 @@ final class ModManifestTest extends TestCase
             'link' => 'entry.php',
             'active' => true,
             'admin_only' => false,
-            'version' => '2.0.0',
             'requires_ogspy' => '4.1.0',
         ], $override);
-        file_put_contents($this->directory . '/composer.json', json_encode(['extra' => ['ogspy' => $manifest]], JSON_THROW_ON_ERROR));
+        $composer = ['name' => 'ogsteam/mod-modern', 'extra' => ['ogspy' => $manifest]];
+        if ($version !== null) {
+            $composer['version'] = $version;
+        }
+        file_put_contents($this->directory . '/composer.json', json_encode($composer, JSON_THROW_ON_ERROR));
     }
 
     public function testComposerManifestNormalizesFlags(): void
@@ -89,6 +92,15 @@ final class ModManifestTest extends TestCase
     {
         $this->composerManifest(['link' => '../entry.php']);
 
+        self::assertNull(mod_read_manifest($this->directory));
+    }
+
+    public function testComposerVersionMustBeTopLevelOnly(): void
+    {
+        $this->composerManifest([], null);
+        self::assertNull(mod_read_manifest($this->directory));
+
+        $this->composerManifest(['version' => '2.0.0']);
         self::assertNull(mod_read_manifest($this->directory));
     }
 
