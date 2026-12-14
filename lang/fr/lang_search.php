@@ -58,5 +58,9 @@ $lang['SEARCH_ALLY_HIDDEN'] = "Joueur / Alliance masqué";
 $lang['SEARCH_PAGE'] = "Page";
 $lang['SEARCH_RANKOF'] = "Classement de";
 $lang['SEARCH_DATE'] = "Date";
+$lang['SEARCH_RECENT'] = "Dernière observation";
+$lang['SEARCH_ANY_DATE'] = "Toutes les dates";
+$lang['SEARCH_LAST_24H'] = "Dernières 24 h";
+$lang['SEARCH_LAST_DAYS'] = "Derniers %d jours";
 $lang['SEARCH_NBMEMBERS'] = "Nb Membres";
 
