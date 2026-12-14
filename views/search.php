@@ -39,6 +39,8 @@ $system_up = $pub_system_up ?? $system_down;
 $row_down = $pub_row_down ?? $pub_row ?? "";
 $row_up = $pub_row_up ?? $row_down;
 $page = $pub_page ?? 1;
+$recent_days = in_array((string)($pub_recent_days ?? ''), ['1', '7', '30'], true) ? (string)$pub_recent_days : '';
+$recent_qs = $recent_days === '' ? '' : '&amp;recent_days=' . $recent_days;
 
 $link_order_coordinates = "";
 $link_order_ally = "";
@@ -65,9 +67,9 @@ if ($search_result) {
     $new_sort2 = isset($sort2) && $sort2 == 0 ? 1 : 0;
 
     if ($type_search != "colonization") {
-        $link_order_coordinates = "<a href='index.php?action=search&amp;sort=1&amp;sort2=" . $new_sort2 . "&amp;type_search=" . $type_search . "&amp;page=" . $page . "&amp;string_search=" . $string_search . $strict_on . "'>" . $lang['SEARCH_COORDS'];
-        $link_order_ally = "<a href='index.php?action=search&amp;sort=2&amp;sort2=" . $new_sort2 . "&amp;type_search=" . $type_search . "&amp;page=" . $page . "&amp;string_search=" . $string_search . $strict_on . "'>" . $lang['SEARCH_ALLYS'];
-        $link_order_player = "<a href='index.php?action=search&amp;sort=3&amp;sort2=" . $new_sort2 . "&amp;type_search=" . $type_search . "&amp;page=" . $page . "&amp;string_search=" . $string_search . $strict_on . "'>" . $lang['SEARCH_PLAYERS'];
+        $link_order_coordinates = "<a href='index.php?action=search&amp;sort=1&amp;sort2=" . $new_sort2 . "&amp;type_search=" . $type_search . "&amp;page=" . $page . "&amp;string_search=" . $string_search . $strict_on . $recent_qs . "'>" . $lang['SEARCH_COORDS'];
+        $link_order_ally = "<a href='index.php?action=search&amp;sort=2&amp;sort2=" . $new_sort2 . "&amp;type_search=" . $type_search . "&amp;page=" . $page . "&amp;string_search=" . $string_search . $strict_on . $recent_qs . "'>" . $lang['SEARCH_ALLYS'];
+        $link_order_player = "<a href='index.php?action=search&amp;sort=3&amp;sort2=" . $new_sort2 . "&amp;type_search=" . $type_search . "&amp;page=" . $page . "&amp;string_search=" . $string_search . $strict_on . $recent_qs . "'>" . $lang['SEARCH_PLAYERS'];
 
         if ($sort2 == 0) {
             switch ($sort) {
@@ -174,6 +176,19 @@ require_once("views/page_header.php");
                 </tr>
                 <tr>
                     <td colspan="3">
+                        <label for="search_recent_days"><?= $lang['SEARCH_RECENT'] ?? 'Recent data' ?></label>
+                        <select id="search_recent_days" name="recent_days">
+                            <option value=""><?= $lang['SEARCH_ANY_DATE'] ?? 'Any date' ?></option>
+                            <?php foreach ([1, 7, 30] as $days) : ?>
+                                <option value="<?= $days ?>" <?= $recent_days === (string)$days ? 'selected' : '' ?>>
+                                    <?= $days === 1 ? ($lang['SEARCH_LAST_24H'] ?? 'Last 24 hours') : sprintf($lang['SEARCH_LAST_DAYS'] ?? 'Last %d days', $days) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">
                         <input class="og-button" type="submit" value="<?php echo $lang['SEARCH_GO']; ?>">
                     </td>
                 </tr>
@@ -229,6 +244,19 @@ require_once("views/page_header.php");
                     <td><input name="row_up" type="text" maxlength="2" size="3" value="<?php echo $row_up; ?>"></td>
                 </tr>
                 <tr>
+                    <td colspan="4">
+                        <label for="search_special_recent_days"><?= $lang['SEARCH_RECENT'] ?? 'Recent data' ?></label>
+                        <select id="search_special_recent_days" name="recent_days">
+                            <option value=""><?= $lang['SEARCH_ANY_DATE'] ?? 'Any date' ?></option>
+                            <?php foreach ([1, 7, 30] as $days) : ?>
+                                <option value="<?= $days ?>" <?= $recent_days === (string)$days ? 'selected' : '' ?>>
+                                    <?= $days === 1 ? ($lang['SEARCH_LAST_24H'] ?? 'Last 24 hours') : sprintf($lang['SEARCH_LAST_DAYS'] ?? 'Last %d days', $days) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
                     <td colspan="4"><input class="og-button" type="submit" value="<?php echo $lang['SEARCH_GO']; ?>"></td>
                 </tr>
 
@@ -260,6 +288,7 @@ require_once("views/page_header.php");
                                 $option .= "&row_up=" . $row_up;
                             }
 
+                            $option .= $recent_qs;
                             echo "\t\t\t" . "<input class='og-button' type='button' value='<<' onclick=\"window.location = 'index.php?action=search&amp;sort=" . $sort . "&amp;sort2=" . $sort2 . "&amp;type_search=" . $type_search . "&amp;page=1" . $option . "';\">&nbsp;";
                             echo "<input class='og-button'  type='button' value='<' onclick=\"window.location = 'index.php?action=search&amp;sort=" . $sort . "&amp;sort2=" . $sort2 . "&amp;type_search=" . $type_search . "&amp;page=" . (intval($page) - 1) . $option . "';\">&nbsp;";
 
@@ -271,6 +300,9 @@ require_once("views/page_header.php");
                             <?php
                             echo "\t\t\t" . "<input type='hidden' name='type_search' value='" . $type_search . "'>" . "\n";
                             echo "\t\t\t" . "<input type='hidden' name='action' value='search'>" . "\n";
+                            if ($recent_days !== '') {
+                                echo "\t\t\t<input type='hidden' name='recent_days' value='" . $recent_days . "'>\n";
+                            }
                             if (isset($sort) && isset($sort2)) {
                                 echo "\t\t\t" . "<input type='hidden' name='sort' value='" . $sort . "'>" . "\n";
                                 echo "\t\t\t" . "<input type='hidden' name='sort2' value='" . $sort2 . "'>" . "\n";

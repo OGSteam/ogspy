@@ -101,6 +101,10 @@ final class AstroObjectQueriesIntegrationTest extends TestCase
         self::assertSame('Planet', $result['planets'][0]['planet_name']);
         $criteria->setIsMoon(true);
         self::assertSame('Moon', $objects->find($criteria)['planets'][0]['planet_name']);
+        $criteria->setUpdatedSince(250);
+        self::assertSame(260, (int)$objects->find($criteria)['planets'][0]['last_update']);
+        $criteria->setUpdatedSince(300);
+        self::assertSame(0, $objects->find($criteria)['total_row']);
     }
 
     public function testPlayerSearchShowsReportsAndDebrisFromTheMatchingCoordinates(): void
@@ -172,6 +176,7 @@ final class AstroObjectQueriesIntegrationTest extends TestCase
     public function testReportListsAndCountsFollowPositions(): void
     {
         $this->db->sql_query('INSERT INTO ogspy_game_spy (id, astro_object_id, sender_id, dateRE) VALUES (1, 101, 90, 10), (2, 207, 90, 20), (3, 308, 90, 30)');
+        $this->db->sql_query('INSERT INTO ogspy_game_player_spy (user_id, spy_id) VALUES (90, 1), (90, 2), (90, 3)');
         $this->db->sql_query('INSERT INTO ogspy_game_rc (id_rc, astro_object_id, dateRC) VALUES (11, 101, 10), (12, 207, 20), (13, 308, 30)');
         $filter = ['galaxy' => 2, 'system' => 8, 'row' => 4];
         $spy = new Spy_Model();
@@ -190,6 +195,43 @@ final class AstroObjectQueriesIntegrationTest extends TestCase
         self::assertEqualsCanonicalizing([11, 12], array_column($reports, 'id_rc'));
         self::assertSame(['2:8:4', '2:8:4'], array_column($reports, 'coordinates'));
         self::assertSame([], $combat->get_empire_combat_report_list(32, 1, 0, $filter));
+    }
+
+    public function testSpyFavoritesFollowOwnerAndAreRemovedWithReport(): void
+    {
+        $this->db->sql_query("INSERT INTO ogspy_user (id, name) VALUES (91, 'Second observer')");
+        $recentDate = time() - 60;
+        $this->db->sql_query("INSERT INTO ogspy_game_spy (id, astro_object_id, sender_id, dateRE) VALUES (1, 101, 90, 10), (2, 207, 91, $recentDate)");
+        $this->db->sql_query('INSERT INTO ogspy_game_player_spy (user_id, spy_id) VALUES (90, 2), (91, 1), (91, 2)');
+
+        $spy = new Spy_Model();
+        self::assertSame([2], array_keys($spy->get_favoriteSpyList(90)));
+        self::assertSame([2, 1], array_keys($spy->get_favoriteSpyList(91)));
+        self::assertSame([2], array_keys($spy->get_favoriteSpyList(91, 5, 0, ['recent_days' => 1])));
+
+        $spy->delete_spy(2);
+        self::assertSame([], $spy->get_favoriteSpyList(90));
+        self::assertSame([1], array_keys($spy->get_favoriteSpyList(91)));
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_spy WHERE id = 2'))[0]);
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_player_spy WHERE spy_id = 2'))[0]);
+
+        $spy->delete_spy_by_senderId(1, 91);
+        self::assertSame([1], array_keys($spy->get_favoriteSpyList(91)));
+        $spy->delete_spy_by_senderId(1, 90);
+        self::assertSame([], $spy->get_favoriteSpyList(91));
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_player_spy WHERE spy_id = 1'))[0]);
+    }
+
+    public function testExpiredSpyReportsRemoveFavorites(): void
+    {
+        $this->db->sql_query('INSERT INTO ogspy_game_spy (id, astro_object_id, sender_id, dateRE, active) VALUES (1, 101, 90, 10, 1), (2, 207, 90, 20, 1), (3, 308, 90, 30, 0)');
+        $this->db->sql_query('INSERT INTO ogspy_game_player_spy (user_id, spy_id) VALUES (90, 1), (90, 2), (90, 3)');
+
+        (new Spy_Model())->delete_expired_spies(15);
+
+        self::assertSame([2], array_keys((new Spy_Model())->get_favoriteSpyList(90)));
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_spy WHERE id IN (1, 3)'))[0]);
+        self::assertSame(0, (int)$this->db->sql_fetch_row($this->db->sql_query('SELECT COUNT(*) FROM ogspy_game_player_spy WHERE spy_id IN (1, 3)'))[0]);
     }
 
     public function testResizeAndResetRemovePositionsAndTheirObjects(): void

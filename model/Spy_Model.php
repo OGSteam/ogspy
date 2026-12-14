@@ -29,6 +29,7 @@ class Spy_Model extends Model_Abstract
      *                       - 'row'           (int)    filter by row coordinate
      *                       - 'date_from'     (int)    UNIX timestamp lower bound for dateRE
      *                       - 'date_to'       (int)    UNIX timestamp upper bound for dateRE
+     *                       - 'recent_days'    (int)    reports observed within the last 1, 7 or 30 days
      *                       - 'resources_min' (int)    minimum total resources (metal+crystal+deuterium)
      *                       - 'defense'       (string) 'yes'=has defenses, 'no'=no defenses visible, 'unknown'=section not spied
      *                       - 'incomplete'    (int)    1=only incomplete reports (defense section not spied)
@@ -52,12 +53,13 @@ class Spy_Model extends Model_Abstract
         $request = "SELECT pspy.`id`, position.`galaxy`, position.`system`, position.`row`, `dateRE`, `user`.`name` AS `user_name`, `astro`.`type`, `ally`.`name` AS `ally_name`, `player`.`name` AS `player_name`, `player`.`status`";
         $request .= ", pspy.`metal`, pspy.`crystal`, pspy.`deuterium`";
         $request .= " FROM " . TABLE_PARSEDSPY . " `pspy`";
+        $request .= " INNER JOIN " . TABLE_USER_SPY . " `favorite` ON `favorite`.`spy_id` = `pspy`.`id`";
         $request .= " INNER JOIN " . TABLE_USER_BUILDING . " `astro` ON `pspy`.`astro_object_id` = `astro`.`id`";
         $request .= " INNER JOIN " . TABLE_GAME_POSITION . " `position` ON `position`.`id` = `astro`.`position_id`";
         $request .= " INNER JOIN " . TABLE_GAME_PLAYER . " `player` ON `astro`.`player_id` = `player`.`id`";
         $request .= " LEFT JOIN " . TABLE_GAME_ALLY . " `ally` ON `player`.`ally_id` = `ally`.`id`";
         $request .= " INNER JOIN " . TABLE_USER . " `user` ON `user`.`id` = `pspy`.`sender_id`";
-        $request .= " WHERE `pspy`.`sender_id`=" . $user_id;
+        $request .= " WHERE `favorite`.`user_id`=" . $user_id;
 
         // Coordinates filters
         if (!empty($filters['galaxy']) && is_numeric($filters['galaxy'])) {
@@ -76,6 +78,9 @@ class Spy_Model extends Model_Abstract
         }
         if (!empty($filters['date_to']) && is_numeric($filters['date_to'])) {
             $request .= " AND `pspy`.`dateRE` <= " . (int)$filters['date_to'];
+        }
+        if (isset($filters['recent_days']) && in_array((int)$filters['recent_days'], [1, 7, 30], true)) {
+            $request .= " AND `pspy`.`dateRE` >= " . (time() - (int)$filters['recent_days'] * 86400);
         }
 
         // Minimum total resources filter (only applies when resources are known, i.e. >= 0)
@@ -230,10 +235,10 @@ class Spy_Model extends Model_Abstract
     {
         $spy_id = (int)$spy_id;
 
-        $request = "DELETE FROM " . TABLE_PARSEDSPY . " WHERE `id_spy` = '" . $spy_id . "'";
+        $request = "DELETE `pspy`, `favorite` FROM " . TABLE_PARSEDSPY . " `pspy`";
+        $request .= " LEFT JOIN " . TABLE_USER_SPY . " `favorite` ON `favorite`.`spy_id` = `pspy`.`id`";
+        $request .= " WHERE `pspy`.`id` = " . $spy_id;
         $this->db->sql_query($request);
-
-        //todo prevoir suppression favorite ...
     }
 
     /**
@@ -248,7 +253,9 @@ class Spy_Model extends Model_Abstract
         $spy_id = (int)$spy_id;
         $user_id = (int)$user_id;
 
-        $request = "DELETE FROM " . TABLE_PARSEDSPY . " WHERE `id_spy` = '" . $spy_id . "' and  `sender_id` = '" . $user_id . "'";
+        $request = "DELETE `pspy`, `favorite` FROM " . TABLE_PARSEDSPY . " `pspy`";
+        $request .= " LEFT JOIN " . TABLE_USER_SPY . " `favorite` ON `favorite`.`spy_id` = `pspy`.`id`";
+        $request .= " WHERE `pspy`.`id` = " . $spy_id . " AND `pspy`.`sender_id` = " . $user_id;
         $this->db->sql_query($request);
     }
 
@@ -263,7 +270,9 @@ class Spy_Model extends Model_Abstract
     {
         $limit_time = (int)$limit_time;
 
-        $request = "DELETE FROM " . TABLE_PARSEDSPY . " WHERE `active` = '0' OR `dateRE` < " . $limit_time;
+        $request = "DELETE `pspy`, `favorite` FROM " . TABLE_PARSEDSPY . " `pspy`";
+        $request .= " LEFT JOIN " . TABLE_USER_SPY . " `favorite` ON `favorite`.`spy_id` = `pspy`.`id`";
+        $request .= " WHERE `pspy`.`active` = '0' OR `pspy`.`dateRE` < " . $limit_time;
         $this->db->sql_query($request);
     }
 }

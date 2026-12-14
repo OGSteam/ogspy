@@ -1426,6 +1426,7 @@ function user_getfavorites_spy(): array
     global $sort, $sort2;
     global $pub_filter_galaxy, $pub_filter_system, $pub_filter_row;
     global $pub_filter_date_from, $pub_filter_date_to;
+    global $pub_filter_recent_days;
     global $pub_filter_resources_min, $pub_filter_defense, $pub_filter_incomplete;
 
     $Spy_Model = new Spy_Model();
@@ -1457,6 +1458,9 @@ function user_getfavorites_spy(): array
         if ($ts !== false) {
             $filters['date_to'] = $ts;
         }
+    }
+    if (in_array((string)($pub_filter_recent_days ?? ''), ['1', '7', '30'], true)) {
+        $filters['recent_days'] = (int)$pub_filter_recent_days;
     }
     if (isset($pub_filter_resources_min) && is_numeric($pub_filter_resources_min) && (int)$pub_filter_resources_min > 0) {
         $filters['resources_min'] = (int)$pub_filter_resources_min;

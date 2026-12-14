@@ -34,6 +34,18 @@ class SearchCriteria_Helper extends Helper_Abstract
     private $is_moon = false;
     private $is_inactive = false;
     private $is_spied = false;
+    private ?int $updated_since = null;
+
+    public function setUpdatedSince(?int $timestamp): self
+    {
+        $this->updated_since = $timestamp;
+        return $this;
+    }
+
+    public function getUpdatedSince(): ?int
+    {
+        return $this->updated_since;
+    }
 
     /**
      * Search_Criteria constructor.

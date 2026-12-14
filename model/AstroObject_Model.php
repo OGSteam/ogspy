@@ -733,6 +733,11 @@ class AstroObject_Model extends Model_Abstract
                 . " WHERE target.`position_id` = uni.`position_id` AND spy.`active` = 1)";
         }
 
+        if ($criteria->getUpdatedSince() !== null) {
+            $updateField = $isMoonSearch ? 'uni.`last_update_moon`' : 'uni.`last_update`';
+            $where .= " AND " . $updateField . " >= " . $criteria->getUpdatedSince();
+        }
+
         $query = $select . $request . " LEFT JOIN " . TABLE_GAME_DEBRIS_FIELD . " debris"
             . " ON debris.`galaxy` = position.`galaxy` AND debris.`system` = position.`system` AND debris.`position` = position.`row`";
         if ($where != "") {
@@ -801,7 +806,7 @@ class AstroObject_Model extends Model_Abstract
                     'observed_at' => $planet_data['debris_observed_at'],
                 ] : null,
                 "status" => $planet_data['player_status'] ?? "", // de player.status
-                "last_update" => $planet_data['last_update'] ?? "", // de uni.last_update
+                "last_update" => $isMoonSearch ? ($planet_data['last_update_moon'] ?? "") : ($planet_data['last_update'] ?? ""),
                 "last_update_moon" => $planet_data['last_update_moon'] ?? ($planet_data['last_update'] ?? ""),
                 "last_update_user_id" => $planet_data['last_update_user_id'] ?? "",
                 "last_update_user_name" => $planet_data['last_update_user_name'] ?? "", // de user.name

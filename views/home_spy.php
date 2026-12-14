@@ -28,12 +28,13 @@ $filter_system        = isset($pub_filter_system)        ? (string)$pub_filter_s
 $filter_row           = isset($pub_filter_row)           ? (string)$pub_filter_row           : '';
 $filter_date_from     = isset($pub_filter_date_from)     ? (string)$pub_filter_date_from     : '';
 $filter_date_to       = isset($pub_filter_date_to)       ? (string)$pub_filter_date_to       : '';
+$filter_recent_days    = in_array((string)($pub_filter_recent_days ?? ''), ['1', '7', '30'], true) ? (string)$pub_filter_recent_days : '';
 $filter_resources_min = isset($pub_filter_resources_min) ? (string)$pub_filter_resources_min : '';
 $filter_defense       = isset($pub_filter_defense)       ? (string)$pub_filter_defense       : '';
 $filter_incomplete    = isset($pub_filter_incomplete)    ? (string)$pub_filter_incomplete    : '';
 
 $has_active_filter = ($filter_galaxy !== '' || $filter_system !== '' || $filter_row !== ''
-    || $filter_date_from !== '' || $filter_date_to !== ''
+    || $filter_date_from !== '' || $filter_date_to !== '' || $filter_recent_days !== ''
     || $filter_resources_min !== ''
     || ($filter_defense !== '' && $filter_defense !== 'all')
     || $filter_incomplete === '1');
@@ -46,6 +47,7 @@ foreach ([
     'filter_row'           => $filter_row,
     'filter_date_from'     => $filter_date_from,
     'filter_date_to'       => $filter_date_to,
+    'filter_recent_days'   => $filter_recent_days,
     'filter_resources_min' => $filter_resources_min,
     'filter_defense'       => $filter_defense,
     'filter_incomplete'    => $filter_incomplete,
@@ -96,6 +98,17 @@ foreach ([
             <!-- Date range -->
             <fieldset class="og-spy-filter-group">
                 <legend><?= $lang['HOME_SPY_FILTER_DATE'] ?></legend>
+                <div class="og-spy-filter-row">
+                    <label for="spyf_recent_days"><?= $lang['HOME_SPY_FILTER_RECENT'] ?? 'Recent data' ?></label>
+                    <select id="spyf_recent_days" name="filter_recent_days">
+                        <option value=""><?= $lang['HOME_SPY_FILTER_ALL'] ?></option>
+                        <?php foreach ([1, 7, 30] as $days) : ?>
+                            <option value="<?= $days ?>" <?= $filter_recent_days === (string)$days ? 'selected' : '' ?>>
+                                <?= $days === 1 ? ($lang['HOME_SPY_FILTER_24H'] ?? 'Last 24 hours') : sprintf($lang['HOME_SPY_FILTER_DAYS'] ?? 'Last %d days', $days) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
                 <div class="og-spy-filter-row">
                     <label for="spyf_date_from"><?= $lang['HOME_SPY_FILTER_DATE_FROM'] ?></label>
                     <input id="spyf_date_from" type="date" name="filter_date_from"
@@ -272,7 +285,6 @@ foreach ([
                                onclick="window.open('index.php?action=show_reportspy&amp;galaxy=<?= $v['spy_galaxy'] ?>&amp;system=<?= $v['spy_system'] ?>&amp;row=<?= $v['spy_row'] ?>&amp;spy_id=<?= $v['spy_id'] ?>','_blank','width=640, height=480, toolbar=0, location=0, directories=0, status=0, scrollbars=1, resizable=1, copyhistory=0, menuBar=0');return(false)"/>
                     </td>
                     <td>
-                        <!-- todo del_favorite_spy ne semble pas fonctionner -->
                         <input class="og-button og-button-danger og-button-little" type='button'
                                value='<?= $lang['HOME_SPY_FAVDELETE'] ?>'
                                onclick="window.location = 'index.php?action=del_favorite_spy&amp;spy_id=<?= $v['spy_id'] ?>&amp;info=1';"/>
