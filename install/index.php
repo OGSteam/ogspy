@@ -72,7 +72,7 @@ if ($installCompleted && $installLocked && !isset($_GET['step'])) {
             </div>
 
             <div class=\"footer\">
-                <p><strong>OGSpy</strong> is an <strong>OGSteam Software</strong> © 2005-2025</p>
+                <p><strong>OGSpy</strong> is an <strong>OGSteam Software</strong> © 2005-2026</p>
             </div>
         </div>
     </body>
@@ -485,7 +485,7 @@ if ($configExists) {
     </div>
 
     <div class="footer">
-        <p><strong>OGSpy</strong> is an <strong>OGSteam Software</strong> © 2005-2025</p>
+        <p><strong>OGSpy</strong> is an <strong>OGSteam Software</strong> © 2005-2026</p>
     </div>
 </div>
 
