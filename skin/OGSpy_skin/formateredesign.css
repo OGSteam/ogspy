@@ -1300,6 +1300,27 @@ table.og-table tbody td.og-highlight {
     color: var(--color-warning);
 }
 
+.autoupdate-update-required p {
+    margin: 0 0 16px;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+.autoupdate-update-required a {
+    display: table;
+    background-color: #763000;
+    border-color: #763000;
+    color: #fff;
+    font-weight: bold;
+    margin: 0 auto;
+}
+
+.autoupdate-update-required a:hover {
+    background-color: #542200;
+    border-color: #542200;
+    color: #fff;
+}
+
 .og-msg-warning button.og-button {
     background-color: var(--color-warning-lighten);
 }
