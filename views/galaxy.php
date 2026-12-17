@@ -24,6 +24,7 @@ $ToolTip_Helper = new ToolTip_Helper();
 
 $info_system = galaxy_show();
 $population = $info_system["population"];
+$debris = $info_system['debris'];
 $galaxy = $info_system["galaxy"];
 $system = $info_system["system"];
 $my_player_data = (new Player_Model())->get_player_data($user_data['player_id']);
@@ -125,7 +126,7 @@ require_once 'views/page_header.php';
         <table class="og-table og-medium-table og-table-galaxy ">
             <thead>
                 <tr>
-                    <td colspan="11">
+                    <td colspan="12">
                         <select name="coordinates" onchange="this.form.submit();" onkeyup="this.form.submit();">
                             <option><?= $lang['GALAXY_FAVORITE_LIST'] ?></option>
                             <?php foreach ($favorites as $v) : ?>
@@ -154,7 +155,7 @@ require_once 'views/page_header.php';
                 </tr>
 
                 <tr>
-                    <th colspan="11">
+                    <th colspan="12">
                         <?= ($lang['GALAXY_SYSTEMS']) ?><?= $missil ?>
                     </th>
                 </tr>
@@ -163,8 +164,11 @@ require_once 'views/page_header.php';
             </thead>
             <tbody>
                 <?php foreach ($population as $v) : ?>
-                    <?= displayGalaxyTabletbodytr($v) ?>
+                    <?= displayGalaxyTabletbodytr($v, true, $debris[$v['row']] ?? null) ?>
                 <?php endforeach; ?>
+                <?php if (isset($debris[16])) : ?>
+                    <tr><td class="tdcontent">16</td><td colspan="4"></td><?= displayGalaxyDebrisCell($debris[16], $galaxy, $system, 16) ?><td colspan="6"></td></tr>
+                <?php endif; ?>
 
             </tbody>
             <thead>
@@ -176,7 +180,7 @@ require_once 'views/page_header.php';
                     //------------  ajout Tooltip ----------------
                     $ToolTip_Helper->addTooltip("legende",  $legend);
                     ?>
-                    <th class="og-legend" colspan="11">
+                    <th class="og-legend" colspan="12">
                         <a <?= $ToolTip_Helper->GetHTMLClassContent() ?>><?= $lang['GALAXY_LEGEND'] ?></a>
                     </th>
                 </tr>

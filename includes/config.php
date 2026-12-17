@@ -2,7 +2,7 @@
 global $table_prefix;
 
 /**
- * Fichier de configuration communes
+ * Fichier of configuration communes
  * @package OGSpy
  * @subpackage Main
  * @author Kyser
@@ -39,7 +39,16 @@ if (!defined("INSTALL_IN_PROGRESS")) {
 
         // Tables Player
     if (!defined("TABLE_UNIVERSE")) define("TABLE_UNIVERSE", $table_prefix . "game_universe");
+    if (!defined("TABLE_GAME_POSITION")) define("TABLE_GAME_POSITION", $table_prefix . "game_position");
+    if (!defined('TABLE_GAME_DEBRIS_FIELD')) {
+        define('TABLE_GAME_DEBRIS_FIELD', $table_prefix . 'game_debris_field');
+    }
     if (!defined("TABLE_USER_BUILDING")) define("TABLE_USER_BUILDING", $table_prefix . "game_astro_object");
+    if (!defined("TABLE_GAME_ASTRO_OBJECT_BUILDING")) define("TABLE_GAME_ASTRO_OBJECT_BUILDING", $table_prefix . "game_astro_object_building");
+    if (!defined("TABLE_GAME_LIFEFORM_BUILDING")) define("TABLE_GAME_LIFEFORM_BUILDING", $table_prefix . "game_lifeform_building"); // NOSONAR - follows the guarded legacy constant declarations in this block
+    if (!defined("TABLE_GAME_LIFEFORM_RESEARCH")) define("TABLE_GAME_LIFEFORM_RESEARCH", $table_prefix . "game_lifeform_research"); // NOSONAR - follows the guarded legacy constant declarations in this block
+    if (!defined("TABLE_GAME_LIFEFORM_RESOURCE")) define("TABLE_GAME_LIFEFORM_RESOURCE", $table_prefix . "game_lifeform_resource"); // NOSONAR - follows the guarded legacy constant declarations in this block
+    if (!defined("TABLE_GAME_LIFEFORM_RESOURCE_HISTORY")) define("TABLE_GAME_LIFEFORM_RESOURCE_HISTORY", $table_prefix . "game_lifeform_resource_history"); // NOSONAR - follows the guarded legacy constant declarations in this block
     if (!defined("TABLE_GAME_PLAYER_DEFENSE")) define("TABLE_GAME_PLAYER_DEFENSE", $table_prefix . "game_player_defense");
     if (!defined("TABLE_GAME_PLAYER_FLEET")) define("TABLE_GAME_PLAYER_FLEET", $table_prefix . "game_player_fleet");
     if (!defined("TABLE_USER_SPY")) define("TABLE_USER_SPY", $table_prefix . "game_player_spy");
@@ -61,6 +70,22 @@ if (!defined("INSTALL_IN_PROGRESS")) {
     if (!defined("TABLE_RANK_PLAYER_MILITARY_LOOSE")) define("TABLE_RANK_PLAYER_MILITARY_LOOSE", $table_prefix . "game_rank_player_military_loose"); // militaire perdu
     if (!defined("TABLE_RANK_PLAYER_MILITARY_DESTRUCT")) define("TABLE_RANK_PLAYER_MILITARY_DESTRUCT", $table_prefix . "game_rank_player_military_destruct"); // militaire detruit
     if (!defined("TABLE_RANK_PLAYER_HONOR")) define("TABLE_RANK_PLAYER_HONOR", $table_prefix . "game_rank_player_honor"); //points honneur
+    $lifeformRankingTables = [
+        'TABLE_RANK_PLAYER_LIFEFORM' => 'game_rank_player_lifeform',
+        'TABLE_RANK_PLAYER_LIFEFORM_ECO' => 'game_rank_player_lifeform_economics',
+        'TABLE_RANK_PLAYER_LIFEFORM_TECHNOLOGY' => 'game_rank_player_lifeform_technology',
+        'TABLE_RANK_PLAYER_LIFEFORM_DISCOVERY' => 'game_rank_player_lifeform_discovery',
+        'TABLE_RANK_PLAYER_ACHIEVEMENT' => 'game_rank_player_achievement',
+        'TABLE_RANK_ALLY_LIFEFORM' => 'game_rank_ally_lifeform',
+        'TABLE_RANK_ALLY_LIFEFORM_ECO' => 'game_rank_ally_lifeform_economics',
+        'TABLE_RANK_ALLY_LIFEFORM_TECHNOLOGY' => 'game_rank_ally_lifeform_technology',
+        'TABLE_RANK_ALLY_LIFEFORM_DISCOVERY' => 'game_rank_ally_lifeform_discovery',
+    ];
+    foreach ($lifeformRankingTables as $constant => $table) {
+        if (!defined($constant)) {
+            define($constant, $table_prefix . $table);
+        }
+    }
         // fin joueur
         // Classements alliance
     if (!defined("TABLE_RANK_ALLY_POINTS")) define("TABLE_RANK_ALLY_POINTS", $table_prefix . "game_rank_ally_points"); //points

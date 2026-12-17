@@ -18,6 +18,68 @@ if (!defined('IN_SPYOGAME')) {
 use Ogsteam\Ogspy\Model\Mod_Model;
 use Ogsteam\Ogspy\Model\Mod_Config_Model;
 
+/** Read the single packaged mod manifest. */
+function mod_read_manifest(string $directory): ?array
+{
+    $root = basename(rtrim($directory, '/\\'));
+    $composerFile = $directory . '/composer.json';
+    $versionFile = $directory . '/version.txt';
+    $hasComposer = is_file($composerFile);
+    $hasLegacy = is_file($versionFile);
+    if ($hasComposer === $hasLegacy) {
+        return null;
+    }
+    $manifest = null;
+    if ($hasComposer) {
+        $contents = file_get_contents($composerFile);
+        $composer = $contents === false ? null : json_decode($contents, true);
+        $extra = is_array($composer) ? ($composer['extra'] ?? null) : null;
+        $manifest = is_array($extra) ? ($extra['ogspy'] ?? null) : null;
+        if (!is_array($manifest) || array_key_exists('version', $manifest)
+            || !is_string($composer['version'] ?? null) || trim($composer['version']) === '') {
+            return null;
+        }
+        $manifest['version'] = trim($composer['version']);
+    } else {
+        $lines = file($versionFile, FILE_IGNORE_NEW_LINES);
+        if ($lines === false || count($lines) < 4) {
+            return null;
+        }
+        $values = array_map('trim', explode(',', $lines[2]));
+        if (count($values) !== 7) {
+            return null;
+        }
+        $manifest = array_combine(
+            ['title', 'menu', 'action', 'root', 'link', 'active', 'admin_only'],
+            $values
+        );
+        $manifest['version'] = trim($lines[1]);
+        $manifest['requires_ogspy'] = trim($lines[3]);
+    }
+
+    if ($hasLegacy) {
+        return $manifest;
+    }
+    foreach (['title', 'menu', 'action', 'root', 'link', 'version', 'requires_ogspy'] as $field) {
+        if (!isset($manifest[$field]) || !is_string($manifest[$field]) || trim($manifest[$field]) === '') {
+            return null;
+        }
+        $manifest[$field] = trim($manifest[$field]);
+    }
+    if ($manifest['root'] !== $root || basename($manifest['link']) !== $manifest['link']
+        || !is_file($directory . '/' . $manifest['link'])) {
+        return null;
+    }
+    foreach (['active', 'admin_only'] as $field) {
+        $value = $manifest[$field] ?? null;
+        if (!is_bool($value) && $value !== 0 && $value !== 1 && $value !== '0' && $value !== '1') {
+            return null;
+        }
+        $manifest[$field] = (int)$value;
+    }
+    return $manifest;
+}
+
 /**
  * Fetch the mod list (admin only)
  * @return array $mod_list The list of mods in an array.
@@ -102,22 +164,15 @@ function mod_list()
         $log->debug("Processing mod", ['title' => $title, 'root' => $root, 'active' => $active]);
 
         if (isset($directories[$root])) { //Mod présent du répertoire "mod"
-            if (in_array($link, $directories[$root]) && in_array("version.txt", $directories[$root])) {
+            $manifest = mod_read_manifest('mod/' . $root);
+            if (in_array($link, $directories[$root]) && $manifest !== null) {
                 //Vérification disponibilité mise à jour de version
-                $version_file = "mod/" . $root . "/version.txt";
-                if (!file_exists($version_file)) {
-                    $log->warning("Version file missing for mod", ['mod' => $title, 'file' => $version_file]);
-                } else {
-                    $line = file($version_file);
-                    $up_to_date = true;
-                    if (isset($line[1])) {
-                        $current_mod_version = trim($line[1]);
-                        if (file_exists("mod/" . $root . "/update.php")) {
-                            $up_to_date = version_compare($current_mod_version, $version, '<=');
-                            if (!$up_to_date) {
-                                $log->info("Update available for mod", ['mod' => $title, 'current_version' => $current_mod_version, 'installed_version' => $version]);
-                            }
-                        }
+                $up_to_date = true;
+                $current_mod_version = $manifest['version'];
+                if (file_exists("mod/" . $root . "/update.php")) {
+                    $up_to_date = version_compare($current_mod_version, $version, '<=');
+                    if (!$up_to_date) {
+                        $log->info("Update available for mod", ['mod' => $title, 'current_version' => $current_mod_version, 'installed_version' => $version]);
                     }
                 }
 
@@ -130,7 +185,7 @@ function mod_list()
                 }
             } else { //Mod invalide
                 $mod_list["wrong"][] = array("id" => $id, "title" => $title);
-                $log->warning("Invalid mod configuration", ['mod' => $title, 'root' => $root, 'link_exists' => in_array($link, $directories[$root]), 'version_exists' => in_array("version.txt", $directories[$root])]);
+                $log->warning("Invalid mod configuration", ['mod' => $title, 'root' => $root, 'link_exists' => in_array($link, $directories[$root]), 'manifest_valid' => $manifest !== null]);
             }
 
             unset($directories[$root]);
@@ -142,19 +197,12 @@ function mod_list()
 
     while ($files = @current($directories)) {
         $directory = key($directories);
-        if (in_array("version.txt", $files) && in_array("install.php", $files)) {
-            $version_file = "mod/" . $directory . "/version.txt";
-            if (!file_exists($version_file)) {
-                $log->warning("Version file missing for installable mod", ['directory' => $directory]);
-            } else {
-                $line = file($version_file);
-                if (isset($line[0])) {
-                    $mod_list["install"][] = array("title" => $line[0], "directory" => $directory);
-                    $log->debug("Found installable mod", ['title' => trim($line[0]), 'directory' => $directory]);
-                }
-            }
+        $manifest = mod_read_manifest('mod/' . $directory);
+        if ($manifest !== null && in_array("install.php", $files)) {
+            $mod_list["install"][] = array("title" => $manifest['title'], "directory" => $directory);
+            $log->debug("Found installable mod", ['title' => $manifest['title'], 'directory' => $directory]);
         } else {
-            $log->debug("Directory missing required files for installation", ['directory' => $directory, 'has_version' => in_array("version.txt", $files), 'has_install' => in_array("install.php", $files)]);
+            $log->debug("Directory missing required files for installation", ['directory' => $directory, 'manifest_valid' => $manifest !== null, 'has_install' => in_array("install.php", $files)]);
         }
         next($directories);
     }
@@ -232,7 +280,7 @@ function mod_check($check)
 }
 
 /**
- * Installs a Mod from a mod folder name (Fonction utilisée par la partie admin)
+ * Installs a mod from a mod folder name (function used by the admin section).
  * @global $pub_directory
  */
 function mod_install()
@@ -258,98 +306,39 @@ function mod_install()
         exit();
     }
 
-    //fichier . txt non present
-    if (!file_exists("mod/" . $pub_directory . "/version.txt")) {
-        $log->error("version.txt file missing", ['directory' => $pub_directory, 'expected_file' => "mod/$pub_directory/version.txt"]);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
-    }
-
-    $log->debug("Required files found", ['directory' => $pub_directory]);
-
-    //verification  presence de majuscule
     if (!ctype_lower($pub_directory)) {
-        $log->error("Directory name contains uppercase letters", ['directory' => $pub_directory, 'requirement' => 'lowercase_only']);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
+        $log->error('Invalid mod directory name', ['directory' => $pub_directory]);
+        redirection('index.php?action=message&id_message=errormod&info');
     }
 
-    $log->debug("Directory name validation passed", ['directory' => $pub_directory]);
-
-    // verification sur le fichier .txt
-    $filename = 'mod/' . $pub_directory . '/version.txt';
-    // On récupère les données du fichier version.txt
+    $manifest = mod_read_manifest('mod/' . $pub_directory);
+    if ($manifest === null) {
+        $log->error('Invalid mod manifest', ['directory' => $pub_directory]);
+        redirection('index.php?action=message&id_message=errormod&info');
+    }
+    if (version_compare($manifest['requires_ogspy'], $server_config['version'], '>')) {
+        $log->error('OGSpy version requirement not met', [
+            'required_version' => $manifest['requires_ogspy'],
+            'current_version' => $server_config['version'],
+            'mod_name' => $manifest['title']
+        ]);
+        redirection('index.php?action=message&id_message=errormod&info');
+    }
     try {
-        $file = file($filename);
-        if (!$file) {
-            throw new Exception("Failed to read version.txt file");
-        }
-        $log->debug("Version file read successfully", ['file' => $filename, 'lines_count' => count($file)]);
-    } catch (Exception $e) {
-        $log->error("Failed to read version.txt", ['file' => $filename, 'error' => $e->getMessage()]);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
-    }
-
-    // $mod_version = trim($file[1]);
-    if (!isset($file[2])) {
-        $log->error("Invalid version.txt format - missing configuration line", ['file' => $filename, 'expected_line' => 2]);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
-    }
-
-    $mod_config = trim($file[2]);
-    // On explode la chaine d'information
-    $value_mod = explode(',', $mod_config);
-
-    $log->debug("Parsed mod configuration", ['config' => $mod_config, 'parsed_values' => $value_mod]);
-
-    // On vérifie si le mod est déjà installé""
-    try {
-        if ($Mod_Model->isExistByTitle($value_mod[0])) {
-            $log->warning("Mod installation failed - already installed", ['mod_name' => $value_mod[0], 'directory' => $pub_directory]);
-            redirection("index.php?action=message&id_message=errormod&info");
-            exit();
+        if ($Mod_Model->isExistByTitle($manifest['title'])) {
+            $log->warning('Mod installation failed - already installed', ['mod_name' => $manifest['title']]);
+            redirection('index.php?action=message&id_message=errormod&info');
         }
     } catch (Exception $e) {
-        $log->error("Database error while checking existing mod", ['mod_name' => $value_mod[0], 'error' => $e->getMessage()]);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
+        $log->error('Database error while checking existing mod', ['error' => $e->getMessage()]);
+        redirection('index.php?action=message&id_message=errormod&info');
     }
 
-    if (count($value_mod) != 7) {
-        $log->error("Invalid version.txt configuration format", ['expected_values' => 7, 'found_values' => count($value_mod), 'config' => $mod_config]);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
-    }
-
-    //Version Minimale OGSpy
-    /** @var string $mod_required_ogspy */
-    if (!isset($file[3])) {
-        $log->error("Missing OGSpy version requirement in version.txt", ['file' => $filename, 'expected_line' => 3]);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
-    }
-
-    $mod_required_ogspy = trim($file[3]);
-    if (isset($mod_required_ogspy)) {
-        if (version_compare($mod_required_ogspy, $server_config["version"]) > 0) {
-            $log->error("OGSpy version requirement not met", [
-                'required_version' => $mod_required_ogspy,
-                'current_version' => $server_config["version"],
-                'mod_name' => $value_mod[0]
-            ]);
-            redirection("index.php?action=message&id_message=errormod&info");
-            exit();
-        }
-    }
-
-    $log->info("All pre-installation checks passed", [
-        'mod_name' => $value_mod[0],
+    $log->info('All pre-installation checks passed', [
+        'mod_name' => $manifest['title'],
         'directory' => $pub_directory,
-        'required_ogspy_version' => $mod_required_ogspy
+        'required_ogspy_version' => $manifest['requires_ogspy']
     ]);
-
     // si on arrive jusque la on peut installer
     global $db; // fix pour mod ne faisant pas l'inclusion mais l'utilisant (xtense ... )
 
@@ -421,7 +410,7 @@ function mod_install()
 }
 
 /**
- * mod_update (Fonction utilisée par la partie admin): Updates a mod version
+ * mod_update (function used by the admin section): Updates a mod version.
  */
 function mod_update()
 {
@@ -458,83 +447,23 @@ function mod_update()
         exit();
     }
 
-    //fichier . txt non present
-    if (!file_exists("mod/" . $mod['root'] . "/version.txt")) {
-        $log->error("Version file missing for mod update", ['mod_title' => $mod['title'], 'mod_root' => $mod['root'], 'expected_file' => "mod/{$mod['root']}/version.txt"]);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
-    }
-
-    $log->debug("Required files found for mod update", ['mod_title' => $mod['title'], 'mod_root' => $mod['root']]);
-
-    //verification  presence de majuscule
     if (!ctype_lower($mod['root'])) {
-        $log->error("Mod root directory contains uppercase letters", ['mod_title' => $mod['title'], 'mod_root' => $mod['root'], 'requirement' => 'lowercase_only']);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
+        $log->error('Invalid mod directory name', ['directory' => $mod['root']]);
+        redirection('index.php?action=message&id_message=errormod&info');
     }
-
-    // verification sur le fichier .txt
-    $filename = 'mod/' . $mod['root'] . '/version.txt';
-    // On récupère les données du fichier version.txt
-    try {
-        $file = file($filename);
-        if (!$file) {
-            throw new Exception("Failed to read version.txt file");
-        }
-        $log->debug("Version file read successfully for update", ['file' => $filename, 'lines_count' => count($file)]);
-    } catch (Exception $e) {
-        $log->error("Failed to read version.txt for mod update", ['file' => $filename, 'mod_title' => $mod['title'], 'error' => $e->getMessage()]);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
+    $manifest = mod_read_manifest('mod/' . $mod['root']);
+    if ($manifest === null) {
+        $log->error('Invalid mod manifest for update', ['mod_root' => $mod['root']]);
+        redirection('index.php?action=message&id_message=errormod&info');
     }
-
-    // $mod_version = trim($file[1]);   //TODO:Unused_code
-    if (!isset($file[2])) {
-        $log->error("Invalid version.txt format - missing configuration line for update", ['file' => $filename, 'mod_title' => $mod['title'], 'expected_line' => 2]);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
+    if (version_compare($manifest['requires_ogspy'], $server_config['version'], '>')) {
+        $log->error('OGSpy version requirement not met for mod update', [
+            'mod_title' => $mod['title'],
+            'required_version' => $manifest['requires_ogspy'],
+            'current_version' => $server_config['version']
+        ]);
+        redirection('index.php?action=message&id_message=errormod&info');
     }
-
-    $mod_config = trim($file[2]);
-    // On explode la chaine d'information
-    $value_mod = explode(',', $mod_config);
-
-    $log->debug("Parsed mod configuration for update", ['mod_title' => $mod['title'], 'config' => $mod_config, 'parsed_values' => $value_mod]);
-
-    if (count($value_mod) != 7) {
-        $log->error("Invalid version.txt configuration format for update", ['mod_title' => $mod['title'], 'expected_values' => 7, 'found_values' => count($value_mod), 'config' => $mod_config]);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
-    }
-
-    //Version Minimale OGSpy
-    /** @var string $mod_required_ogspy */
-    if (!isset($file[3])) {
-        $log->error("Missing OGSpy version requirement in version.txt for update", ['file' => $filename, 'mod_title' => $mod['title'], 'expected_line' => 3]);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
-    }
-
-    $mod_required_ogspy = trim($file[3]);
-    if (isset($mod_required_ogspy)) {
-        if (version_compare($mod_required_ogspy, $server_config["version"]) > 0) {
-            $log->error("OGSpy version requirement not met for mod update", [
-                'mod_title' => $mod['title'],
-                'required_version' => $mod_required_ogspy,
-                'current_version' => $server_config["version"]
-            ]);
-            redirection("index.php?action=message&id_message=errormod&info");
-            exit();
-        }
-    }
-
-    $log->info("All pre-update checks passed", [
-        'mod_title' => $mod['title'],
-        'mod_root' => $mod['root'],
-        'required_ogspy_version' => $mod_required_ogspy
-    ]);
-
     if (file_exists("mod/" . $mod['root'] . "/update.php")) {
         // si on arrive jusque la on peut installer
         global $db; // fix pour mod ne faisant pas l'inclusion mais l'utilisant (xtense ... )
@@ -567,7 +496,7 @@ function mod_update()
 }
 
 /**
- * mod_uninstall (Fonction utilisée par la partie admin): Uninstall a mod from the database (Mod files are not deleted)
+ * mod_uninstall (function used by the admin section): Uninstalls a mod from the database (mod files are not deleted).
  *
  */
 function mod_uninstall()
@@ -1054,62 +983,34 @@ function mod_del_all_option($modName = null)
  */
 function install_mod($mod_folder)
 {
-    global  $server_config, $log;
-    $is_ok = false;
-    $filename = 'mod/' . $mod_folder . '/version.txt';
-    if (file_exists($filename)) {
-        $file = file($filename);
+    global $server_config, $log;
+    $manifest = mod_read_manifest('mod/' . $mod_folder);
+    if ($manifest === null) {
+        $log->warning('install_mod: invalid manifest', ['root' => $mod_folder]);
+        return false;
+    }
+    if (version_compare($manifest['requires_ogspy'], $server_config['version'], '>')) {
+        $log->warning('install_mod: OGSpy version requirement not met', ['root' => $mod_folder]);
+        return false;
     }
 
-
-    // On récupère les données du fichier version.txt
-    $mod_version = trim($file[1]);
-    $mod_config = trim($file[2]);
-
-    //Version Minimale OGSpy
-    /** @var string $mod_required_ogspy */
-    if (isset($file[3])) {
-        $mod_required_ogspy = trim($file[3]);
-        if (isset($mod_required_ogspy)) {
-            if (version_compare($mod_required_ogspy, $server_config["version"]) > 0) {
-                $log->info($mod_folder, ['type' => 'mod_erreur_txt_version']);
-                redirection("index.php?action=message&id_message=errormod&info");
-                exit();
-            }
-        }
-    } else {
-        $log->info($mod_folder, ['type' => 'mod_erreur_txt_warning']);
-        redirection("index.php?action=message&id_message=errormod&info");
-        exit();
+    $model = new Mod_Model();
+    if ($model->find_one_by(['title' => $manifest['title']]) !== null) {
+        return false;
     }
-
-    // On explode la chaine d'information
-    $value_mod = explode(',', $mod_config);
-
-    // On vérifie si le mod est déjà installé""
-    $Mod_Model = new Mod_Model();
-    $mod = $Mod_Model->find_one_by(array("title" => $value_mod[0]));
-
-    if (!isset($mod['title'])) {
-        if (count($value_mod) == 7) {
-            $newMod = array();
-            $newMod['title'] =  $value_mod[0];
-            $newMod['menu'] = $value_mod[1];
-            $newMod['action'] = $value_mod[2];
-            $newMod['root'] = $value_mod[3];
-            $newMod['link'] = $value_mod[4];
-            $newMod['version'] = $mod_version;
-            $newMod['active'] = $value_mod[5];
-            $newMod['admin_only'] = $value_mod[6];
-            $newMod['position'] = 1;
-            $Mod_Model->add($newMod);
-
-            $is_ok = true; /// tout c 'est bien passe'
-        }
-    }
-    return $is_ok;
+    $model->add([
+        'title' => $manifest['title'],
+        'menu' => $manifest['menu'],
+        'action' => $manifest['action'],
+        'root' => $manifest['root'],
+        'link' => $manifest['link'],
+        'version' => $manifest['version'],
+        'active' => $manifest['active'],
+        'admin_only' => $manifest['admin_only'],
+        'position' => 1
+    ]);
+    return true;
 }
-
 /**
  * Function to uninstall an OGSpy Module
  * @param string $mod_uninstall_name : Mod name
@@ -1138,7 +1039,7 @@ function uninstall_mod($mod_uninstall_name, $mod_uninstall_table = null)
 }
 
 /**
- * Fonction to update the OGSpy mod
+ * Function to update the OGSpy mod.
  * @param string $mod_folder : Folder name which contains the mod
  * @param string $mod_name : Mod name
  * @return null|boolean true if the mod has been correctly updated
@@ -1147,36 +1048,23 @@ function uninstall_mod($mod_uninstall_name, $mod_uninstall_table = null)
 function update_mod($mod_folder, $mod_name)
 {
     global $server_config, $log;
-    $is_oki = false;
-    $filename = 'mod/' . $mod_folder . '/version.txt';
-    if (file_exists($filename)) {
-        $file = file($filename);
-    } else {
-        return $is_oki;
+    $manifest = mod_read_manifest('mod/' . $mod_folder);
+    if ($manifest === null) {
+        $log->warning('update_mod: invalid manifest', ['root' => $mod_folder]);
+        return false;
+    }
+    if (version_compare($manifest['requires_ogspy'], $server_config['version'], '>')) {
+        $log->warning('update_mod: OGSpy version requirement not met', ['root' => $mod_folder]);
+        return false;
     }
 
-    $mod_version = trim($file[1]);
-
-    //Version Minimale OGSpy
-    /** @var string $mod_required_ogspy */
-    $mod_required_ogspy = trim($file[3]);
-    if (isset($mod_required_ogspy)) {
-        if (version_compare($mod_required_ogspy, $server_config["version"]) > 0) {
-            $log->info($mod_folder, ['type' => 'mod_erreur_txt_version']);
-            redirection("index.php?action=message&id_message=errormod&info");
-            exit();
-        }
-    }
-
-    $Mod_Model = new Mod_Model(); //récuperation du mod
-    $mod = $Mod_Model->find_one_by(array("root" => $mod_folder));
+    $model = new Mod_Model();
+    $mod = $model->find_one_by(['root' => $mod_folder]);
     if ($mod === null) {
-        $log->warning("update_mod: mod not found in database", ['root' => $mod_folder]);
-        return $is_oki;
+        $log->warning('update_mod: mod not found in database', ['root' => $mod_folder]);
+        return false;
     }
-    $mod['version'] = $mod_version;
-    $Mod_Model->update($mod);
-
-    $is_oki = true;
-    return $is_oki;
+    $mod['version'] = $manifest['version'];
+    $model->update($mod);
+    return true;
 }

@@ -7,7 +7,7 @@
  * @subpackage views
  * @author Kyser
  * @created  09/2009
- * @copyright 2009-2025 OGSteam
+ * @copyright 2009-2026 OGSteam
  * @license https://opensource.org/licenses/gpl-license.php GNU Public License
  */
 

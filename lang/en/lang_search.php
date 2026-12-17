@@ -63,5 +63,9 @@ $lang['SEARCH_ALLY_HIDDEN'] = "Player / Masked alliance";
 $lang['SEARCH_PAGE'] = "Page";
 $lang['SEARCH_RANKOF'] = "Rank status";
 $lang['SEARCH_DATE'] = "Date";
+$lang['SEARCH_RECENT'] = "Last observation";
+$lang['SEARCH_ANY_DATE'] = "Any date";
+$lang['SEARCH_LAST_24H'] = "Last 24 hours";
+$lang['SEARCH_LAST_DAYS'] = "Last %d days";
 $lang['SEARCH_NBMEMBERS'] = "# Members";
 

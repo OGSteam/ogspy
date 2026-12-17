@@ -72,7 +72,7 @@ if ($installCompleted && $installLocked && !isset($_GET['step'])) {
             </div>
 
             <div class=\"footer\">
-                <p><strong>OGSpy</strong> is an <strong>OGSteam Software</strong> © 2005-2025</p>
+                <p><strong>OGSpy</strong> is an <strong>OGSteam Software</strong> © 2005-2026</p>
             </div>
         </div>
     </body>
@@ -295,10 +295,10 @@ if ($configExists) {
     </div>
 
     <div class="content">
-        <?php if (version_compare(PHP_VERSION, "8.1.0") < 0): ?>
+        <?php if (version_compare(PHP_VERSION, "8.3.0") < 0): ?>
         <div class="install-section error">
             <h3>❌ Version PHP incompatible</h3>
-            <p>PHP 8.1 minimum requis. Version actuelle : <?= PHP_VERSION ?></p>
+            <p>PHP 8.3 minimum requis. Version actuelle : <?= PHP_VERSION ?></p>
         </div>
         <?php else: ?>
 
@@ -485,7 +485,7 @@ if ($configExists) {
     </div>
 
     <div class="footer">
-        <p><strong>OGSpy</strong> is an <strong>OGSteam Software</strong> © 2005-2025</p>
+        <p><strong>OGSpy</strong> is an <strong>OGSteam Software</strong> © 2005-2026</p>
     </div>
 </div>
 

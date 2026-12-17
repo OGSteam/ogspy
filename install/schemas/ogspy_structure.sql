@@ -24,7 +24,14 @@ DROP TABLE IF EXISTS
     `ogspy_game_player`,
     `ogspy_game_ally`,
     `ogspy_game_universe`,
+    `ogspy_game_astro_object_building`,
     `ogspy_game_astro_object`,
+    `ogspy_game_position`,
+    `ogspy_game_debris_field`,
+    `ogspy_game_lifeform_building`,
+    `ogspy_game_lifeform_research`,
+    `ogspy_game_lifeform_resource_history`,
+    `ogspy_game_lifeform_resource`,
     `ogspy_game_player_defense`,
     `ogspy_game_player_spy`,
     `ogspy_game_player_technology`,
@@ -42,6 +49,10 @@ DROP TABLE IF EXISTS
     `ogspy_game_rank_ally_military_destruct`,
     `ogspy_game_rank_ally_honor`,
     `ogspy_game_rank_ally_points`,
+    `ogspy_game_rank_ally_lifeform`,
+    `ogspy_game_rank_ally_lifeform_economics`,
+    `ogspy_game_rank_ally_lifeform_technology`,
+    `ogspy_game_rank_ally_lifeform_discovery`,
     `ogspy_game_rank_player_economics`,
     `ogspy_game_rank_player_technology`,
     `ogspy_game_rank_player_military`,
@@ -49,7 +60,12 @@ DROP TABLE IF EXISTS
     `ogspy_game_rank_player_military_loose`,
     `ogspy_game_rank_player_military_destruct`,
     `ogspy_game_rank_player_honor`,
-    `ogspy_game_rank_player_points`;
+    `ogspy_game_rank_player_points`,
+    `ogspy_game_rank_player_lifeform`,
+    `ogspy_game_rank_player_lifeform_economics`,
+    `ogspy_game_rank_player_lifeform_technology`,
+    `ogspy_game_rank_player_lifeform_discovery`,
+    `ogspy_game_rank_player_achievement`;
 
 -- -----------------------------------------------------------------------------
 -- Partie OGSpy
@@ -291,54 +307,147 @@ CREATE TABLE `ogspy_game_ally`
     COLLATE = utf8mb4_bin;
 
 --
+-- Structure de la table `ogspy_game_position`
+--
+CREATE TABLE `ogspy_game_position`
+(
+    `id`      INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+    `galaxy`  SMALLINT UNSIGNED NOT NULL,
+    `system`  SMALLINT UNSIGNED NOT NULL,
+    `row`     TINYINT UNSIGNED  NOT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `coordinates` (`galaxy`, `system`, `row`)
+) DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_bin;
+
+--
+-- Structure de la table `ogspy_game_debris_field`
+--
+CREATE TABLE `ogspy_game_debris_field`
+(
+    `galaxy`           SMALLINT UNSIGNED NOT NULL,
+    `system`           SMALLINT UNSIGNED NOT NULL,
+    `position`         TINYINT UNSIGNED  NOT NULL,
+    `metal`            BIGINT UNSIGNED   NOT NULL,
+    `crystal`          BIGINT UNSIGNED   NOT NULL,
+    `deuterium`        BIGINT UNSIGNED   NULL,
+    `observed_at`      INT UNSIGNED      NOT NULL,
+    `observer_user_id` INT               NOT NULL,
+    PRIMARY KEY (`galaxy`, `system`, `position`)
+) ENGINE = InnoDB;
+
+--
 -- Structure de la table `ogspy_game_astro_object`
 --
 CREATE TABLE `ogspy_game_astro_object`
 (
-    `id`                  INT         NOT NULL,
-    `type`                VARCHAR(10) NOT NULL DEFAULT 'planet' COMMENT 'Type astre : planet, moon, debris,...',
-    `galaxy`              SMALLINT    NOT NULL DEFAULT '1',
-    `system`              SMALLINT(3) NOT NULL DEFAULT '1',
-    `row`                 SMALLINT    NOT NULL DEFAULT '1',
+    `id`                  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `external_id`         INT          NULL COMMENT 'Identifiant fourni par OGame, absent pour les objets locaux',
+    `position_id`         INT UNSIGNED NOT NULL,
+    `type`                VARCHAR(16)  NOT NULL DEFAULT 'planet' COMMENT 'Type objet : planet, moon,...',
     `name`                VARCHAR(50) NOT NULL DEFAULT '',
     `player_id`           INT         NOT NULL DEFAULT '0',
-    `fields`              SMALLINT(3) NOT NULL DEFAULT '0',
-    `boosters`            VARCHAR(64) NOT NULL DEFAULT 'm:0:0_c:0:0_d:0:0_e:0:0_p:0_m:0',
-    `temperature_min`     SMALLINT    NOT NULL DEFAULT '0',
-    `temperature_max`     SMALLINT    NOT NULL DEFAULT '0',
-    `Sat`                 SMALLINT(5) NOT NULL DEFAULT '0',
-    `Sat_percentage`      SMALLINT(3) NOT NULL DEFAULT '100',
-    `FOR`                 SMALLINT(5) NOT NULL DEFAULT '0',
-    `FOR_percentage`      SMALLINT(3) NOT NULL DEFAULT '100',
-    `M`                   SMALLINT    NOT NULL DEFAULT '0',
-    `M_percentage`        SMALLINT(3) NOT NULL DEFAULT '100',
-    `C`                   SMALLINT    NOT NULL DEFAULT '0',
-    `C_Percentage`        SMALLINT(3) NOT NULL DEFAULT '100',
-    `D`                   SMALLINT    NOT NULL DEFAULT '0',
-    `D_percentage`        SMALLINT(3) NOT NULL DEFAULT '100',
-    `CES`                 SMALLINT    NOT NULL DEFAULT '0',
-    `CES_percentage`      SMALLINT(3) NOT NULL DEFAULT '100',
-    `CEF`                 SMALLINT    NOT NULL DEFAULT '0',
-    `CEF_percentage`      SMALLINT(3) NOT NULL DEFAULT '100',
-    `UdR`                 SMALLINT    NOT NULL DEFAULT '0',
-    `UdN`                 SMALLINT    NOT NULL DEFAULT '0',
-    `CSp`                 SMALLINT    NOT NULL DEFAULT '0',
-    `HM`                  SMALLINT    NOT NULL DEFAULT '0',
-    `HC`                  SMALLINT    NOT NULL DEFAULT '0',
-    `HD`                  SMALLINT    NOT NULL DEFAULT '0',
-    `Lab`                 SMALLINT    NOT NULL DEFAULT '0',
-    `Ter`                 SMALLINT    NOT NULL DEFAULT '0',
-    `DdR`                 SMALLINT    NOT NULL DEFAULT '0',
-    `Silo`                SMALLINT    NOT NULL DEFAULT '0',
-    `Dock`                SMALLINT    NOT NULL DEFAULT '0',
-    `BaLu`                SMALLINT    NOT NULL DEFAULT '0',
-    `Pha`                 SMALLINT    NOT NULL DEFAULT '0',
-    `PoSa`                SMALLINT    NOT NULL DEFAULT '0',
     `last_update`         INT         NOT NULL DEFAULT '0',
     `last_update_moon`    INT         NOT NULL DEFAULT '0',
     `last_update_user_id` INT         NOT NULL DEFAULT '0',
     PRIMARY KEY (`id`),
-    KEY `univers` (`galaxy`, `system`, `row`)
+    UNIQUE KEY `external_id` (`external_id`),
+    UNIQUE KEY `position_type` (`position_id`, `type`),
+    KEY `player_id` (`player_id`)
+) DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_bin;
+
+--
+-- Planet- and moon-specific constructible data. Generic objects do not need a row.
+--
+CREATE TABLE `ogspy_game_astro_object_building`
+(
+    `astro_object_id` INT UNSIGNED NOT NULL,
+    `fields`          SMALLINT(3)  NOT NULL DEFAULT '0',
+    `boosters`        VARCHAR(64)  NOT NULL DEFAULT 'm:0:0_c:0:0_d:0:0_e:0:0_p:0_m:0',
+    `temperature_min` SMALLINT     NOT NULL DEFAULT '0',
+    `temperature_max` SMALLINT     NOT NULL DEFAULT '0',
+    `Sat`             SMALLINT(5)  NOT NULL DEFAULT '0',
+    `Sat_percentage`  SMALLINT(3)  NOT NULL DEFAULT '100',
+    `FOR`             SMALLINT(5)  NOT NULL DEFAULT '0',
+    `FOR_percentage`  SMALLINT(3)  NOT NULL DEFAULT '100',
+    `M`               SMALLINT     NOT NULL DEFAULT '0',
+    `M_percentage`    SMALLINT(3)  NOT NULL DEFAULT '100',
+    `C`               SMALLINT     NOT NULL DEFAULT '0',
+    `C_Percentage`    SMALLINT(3)  NOT NULL DEFAULT '100',
+    `D`               SMALLINT     NOT NULL DEFAULT '0',
+    `D_percentage`    SMALLINT(3)  NOT NULL DEFAULT '100',
+    `CES`             SMALLINT     NOT NULL DEFAULT '0',
+    `CES_percentage`  SMALLINT(3)  NOT NULL DEFAULT '100',
+    `CEF`             SMALLINT     NOT NULL DEFAULT '0',
+    `CEF_percentage`  SMALLINT(3)  NOT NULL DEFAULT '100',
+    `UdR`             SMALLINT     NOT NULL DEFAULT '0',
+    `UdN`             SMALLINT     NOT NULL DEFAULT '0',
+    `CSp`             SMALLINT     NOT NULL DEFAULT '0',
+    `HM`              SMALLINT     NOT NULL DEFAULT '0',
+    `HC`              SMALLINT     NOT NULL DEFAULT '0',
+    `HD`              SMALLINT     NOT NULL DEFAULT '0',
+    `Lab`             SMALLINT     NOT NULL DEFAULT '0',
+    `Ter`             SMALLINT     NOT NULL DEFAULT '0',
+    `DdR`             SMALLINT     NOT NULL DEFAULT '0',
+    `Silo`            SMALLINT     NOT NULL DEFAULT '0',
+    `Dock`            SMALLINT     NOT NULL DEFAULT '0',
+    `Scanner`         SMALLINT     NOT NULL DEFAULT '0',
+    `BaLu`            SMALLINT     NOT NULL DEFAULT '0',
+    `Pha`             SMALLINT     NOT NULL DEFAULT '0',
+    `PoSa`            SMALLINT     NOT NULL DEFAULT '0',
+    PRIMARY KEY (`astro_object_id`)
+) DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_bin;
+
+--
+-- Life-form levels are keyed by the real OGame technology identifier.
+-- Buildings and selected research are planet-specific and intentionally
+-- stored separately because their identifiers may overlap.
+--
+CREATE TABLE `ogspy_game_lifeform_building`
+(
+    `astro_object_id` INT          NOT NULL,
+    `technology_id`  INT UNSIGNED NOT NULL,
+    `level`          SMALLINT UNSIGNED NOT NULL DEFAULT '0',
+    `last_update`    INT          NOT NULL DEFAULT '0',
+    PRIMARY KEY (`astro_object_id`, `technology_id`),
+    KEY `technology_id` (`technology_id`)
+) DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_bin;
+
+CREATE TABLE `ogspy_game_lifeform_research`
+(
+    `astro_object_id` INT          NOT NULL,
+    `technology_id`  INT UNSIGNED NOT NULL,
+    `level`          SMALLINT UNSIGNED NOT NULL DEFAULT '0',
+    `last_update`    INT          NOT NULL DEFAULT '0',
+    PRIMARY KEY (`astro_object_id`, `technology_id`),
+    KEY `technology_id` (`technology_id`)
+) DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_bin;
+
+CREATE TABLE `ogspy_game_lifeform_resource`
+(
+    `astro_object_id` INT           NOT NULL,
+    `species_code`    VARCHAR(16)   NULL,
+    `population`      BIGINT UNSIGNED NULL,
+    `food`            BIGINT UNSIGNED NULL,
+    `last_update`     INT           NOT NULL DEFAULT '0',
+    PRIMARY KEY (`astro_object_id`)
+) DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_bin;
+
+CREATE TABLE `ogspy_game_lifeform_resource_history`
+(
+    `astro_object_id` INT           NOT NULL,
+    `observation_day` DATE          NOT NULL,
+    `species_code`    VARCHAR(16)   NULL,
+    `population`      BIGINT UNSIGNED NULL,
+    `food`            BIGINT UNSIGNED NULL,
+    `observed_at`     INT           NOT NULL DEFAULT '0',
+    PRIMARY KEY (`astro_object_id`, `observation_day`),
+    KEY `observed_at` (`observed_at`)
 ) DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_bin;
 --
@@ -920,6 +1029,18 @@ CREATE TABLE ogspy_game_rank_player_points
     KEY `datadate` (`datadate`, `player_id`)
 ) DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_bin;
+
+-- Lifeform and achievement rankings use the same row formats as regular rankings.
+CREATE TABLE ogspy_game_rank_ally_lifeform LIKE ogspy_game_rank_ally_points;
+CREATE TABLE ogspy_game_rank_ally_lifeform_economics LIKE ogspy_game_rank_ally_points;
+CREATE TABLE ogspy_game_rank_ally_lifeform_technology LIKE ogspy_game_rank_ally_points;
+CREATE TABLE ogspy_game_rank_ally_lifeform_discovery LIKE ogspy_game_rank_ally_points;
+
+CREATE TABLE ogspy_game_rank_player_lifeform LIKE ogspy_game_rank_player_points;
+CREATE TABLE ogspy_game_rank_player_lifeform_economics LIKE ogspy_game_rank_player_points;
+CREATE TABLE ogspy_game_rank_player_lifeform_technology LIKE ogspy_game_rank_player_points;
+CREATE TABLE ogspy_game_rank_player_lifeform_discovery LIKE ogspy_game_rank_player_points;
+CREATE TABLE ogspy_game_rank_player_achievement LIKE ogspy_game_rank_player_points;
 --
 -- Structure de la table `ogspy_game_fleet`
 --
