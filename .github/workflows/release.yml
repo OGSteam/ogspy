@@ -2,7 +2,7 @@ name: OGSpy Package and Release
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, master]
     tags: ['[0-9]*.[0-9]*.[0-9]*']
 
 permissions:
@@ -46,8 +46,8 @@ jobs:
         fetch-depth: 0
         fetch-tags: true
 
-    - name: Propose snapshot version
-      if: github.ref == 'refs/heads/develop'
+    - name: Resolve branch package version
+      if: startsWith(github.ref, 'refs/heads/')
       id: snapshot_version
       uses: codacy/git-version@5cabe6920ad6a182ba6d653ee8cb5ec65b8b4cfd # 2.9.0
       with:
