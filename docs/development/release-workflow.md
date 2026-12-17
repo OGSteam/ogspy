@@ -15,6 +15,10 @@ proposed from Conventional Commit messages since the latest stable tag:
 The resulting snapshot is stored as a temporary GitHub Actions artifact for seven
 days. It does not create a Git tag or a GitHub release.
 
+Every push to `master` also validates and packages the application. Download its
+ZIP from the workflow run's **Artifacts** section within seven days. The `publish`
+job is skipped on branch pushes, including merges into `master`.
+
 ## Stable release
 
 1. Open and review the release pull request from `develop` to `master`.
