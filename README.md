@@ -161,9 +161,9 @@ OGSpy dispose d'un système de migration automatisé qui gère les montées de v
 
 ### Processus pour une nouvelle version
 
-**Montée de version simplifiée : il suffit de merger sur master. De build et de Retro Merge sur Develop. Le Github Actions insérera la nouvelle version à la création du package.
+Après la fusion de `develop` vers `master`, GitHub Actions crée un ZIP téléchargeable dans les artefacts du workflow pendant sept jours. Cette fusion ne crée pas de GitHub Release.
 
-Il restera à publier la Release crée en daft.
+Pour publier une version stable, créer puis pousser un tag `MAJOR.MINOR.PATCH` sur le commit fusionné de `master`. Le workflow reconstruit alors le ZIP avec cette version et crée une GitHub Release en brouillon. Relire le brouillon, puis le publier. Voir [le guide de publication](docs/development/release-workflow.md) pour les commandes.
 
 #### Synchronisation automatique
 
