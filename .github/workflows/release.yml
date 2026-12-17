@@ -53,6 +53,7 @@ jobs:
       with:
         release-branch: master
         dev-branch: develop
+        minor-identifier: 'feat:'
 
     - name: Validate release tag
       if: startsWith(github.ref, 'refs/tags/')
