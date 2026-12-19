@@ -238,7 +238,6 @@ function galaxy_show_sector()
     $population = $Universe_Model->get_system($pub_galaxy, $pub_system_down, $pub_system_up);
     for ($system = $pub_system_down; $system <= $pub_system_up; $system++) {
         $population[$system] = filter_system($population[$system]);
-        $population[$system]['timestamp'] = $population[$system][1]['timestamp'];
     }
     return array("population" => $population, "galaxy" => $pub_galaxy, "system_down" => $pub_system_down, "system_up" => $pub_system_up);
 }
